@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     SharedPreferences p;
     FrameLayout root;
     LinearLayout page;
-    String tab = "home", homeTab = "Recommended", query = "";
+    boolean inSub=false; String tab = "home", homeTab = "Recommended", query = "";
     boolean splashDone = false;
 
     // ---------- data ----------
@@ -377,7 +377,7 @@ public class MainActivity extends Activity {
 
     // ---------- shell ----------
     void show(String which) {
-        tab = which;
+        inSub=false; tab = which;
         Th t = th();
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
         // top bar: menu, title, search icon / refresh
@@ -583,7 +583,7 @@ public class MainActivity extends Activity {
         if (cat.equals("Static")) { showList("Static Wallpapers", filtered(null)); return; }
         showList(cat, filtered(cat));
     }
-    void showList(String title, List<Wp> list) {
+    void showList(String title, List<Wp> list) { inSub=true;
         Th t = th();
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
@@ -620,7 +620,7 @@ public class MainActivity extends Activity {
     }
 
     // ---------- wallpaper detail ----------
-    void showWallpaper(Wp w) {
+    void showWallpaper(Wp w) { inSub=true;
         Th t = th();
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
@@ -709,7 +709,7 @@ public class MainActivity extends Activity {
     }
 
     // ---------- effects ----------
-    void showEffects(String kind) {
+    void showEffects(String kind) { inSub=true;
         Th t = th();
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
@@ -841,7 +841,7 @@ public class MainActivity extends Activity {
         toggleRow(t, "⚡ Charging effect", "chargingFx", false);
         toggleRow(t, "🔄 Multiple wallpapers", "multiWp", false);
         menuRow(t, "🔄 Refresh Catalog (new wallpapers)", v -> { toast("Checking catalog…"); fetchCatalog(true); });
-        menuRow(t, "⬆ Check for Updates  •  v1.1", v -> checkUpdate(true));
+        menuRow(t, "⬆ Check for Updates  •  v1.2", v -> checkUpdate(true));
         long cache = 0; File[] files = getCacheDir().listFiles();
         if (files != null) for (File f : files) cache += f.length();
         menuRow(t, "🧹 Clear Cache  •  " + (cache / 1024) + " KB", v -> {
@@ -852,8 +852,9 @@ public class MainActivity extends Activity {
         menuRow(t, "🔒 Privacy", v -> dialog("Privacy",
             "My Theme works on your phone. Liked wallpapers, downloads list and profile name stay on this device. Catalog and update checks use the internet only to fetch new wallpapers/themes/fonts and app updates."));
         menuRow(t, "ℹ️ About My Theme", v -> dialog("About My Theme",
-            "Version 1.1\nWallpapers, themes and fonts — mostly dark, easy on the eyes.\nNew items arrive through the online catalog, no app update needed."));
+            "Version 1.2\nWallpapers, themes and fonts — mostly dark, easy on the eyes.\nNew items arrive through the online catalog, no app update needed."));
     }
+    @Override public void onBackPressed(){ if(inSub){ show(tab); } else if(!tab.equals("home")){ show("home"); } else super.onBackPressed(); }
     void dialog(String title, String msg) {
         new AlertDialog.Builder(this).setTitle(title).setMessage(msg)
             .setPositiveButton("OK", null).show();
@@ -868,7 +869,7 @@ public class MainActivity extends Activity {
         Button bug = btn("🐞 Report a Bug", t.accent, t.accentText, 13);
         bug.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:whyitworks.science@gmail.com"));
-            i.putExtra(Intent.EXTRA_SUBJECT, "My Theme Bug Report v1.1");
+            i.putExtra(Intent.EXTRA_SUBJECT, "My Theme Bug Report v1.2");
             i.putExtra(Intent.EXTRA_TEXT, "Problem:\nPhone model:\nAndroid version:\n");
             try { startActivity(i); } catch (Exception e) { toast("No email app found"); }
         });
@@ -934,7 +935,7 @@ public class MainActivity extends Activity {
         c.addView(photo);
         c.addView(tv("DESIGNED & DEVELOPED BY", 11, t.sub, true, Gravity.CENTER));
         c.addView(tv("Md. Mashrafe Fardoush", 19, t.text, true, Gravity.CENTER));
-        c.addView(tv("My Theme • Version 1.1 • Android\n© 2026", 12, t.sub, false, Gravity.CENTER));
+        c.addView(tv("My Theme • Version 1.2 • Android\n© 2026", 12, t.sub, false, Gravity.CENTER));
         page.addView(c);
         page.addView(tv("More Apps", 16, t.text, true, Gravity.START));
         String[][] apps = {
