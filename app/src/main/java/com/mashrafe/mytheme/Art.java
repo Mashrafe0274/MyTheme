@@ -69,6 +69,164 @@ final class Art {
                 for (int i = 0; i < 18; i++) c.drawCircle(rnd.nextInt(width), rnd.nextInt(height), width/60f, pt);
         }
         pt.setAlpha(255);
+        overlay(c, seed, c1, c3, width, height);
         return bmp;
+    }
+
+    /** Simple silhouette so the picture matches its name (cat, owl, sea,
+     *  skyline, mountains, trees...). Honest pattern art, not a photo. */
+    static void overlay(Canvas c, String seed, int c1, int c3, int w, int h) {
+        String s = seed == null ? "" : seed.toLowerCase(java.util.Locale.ROOT);
+        Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int ink = android.graphics.Color.argb(215, 4, 10, 8);
+        pt.setColor(ink);
+        float cx = w * 0.5f, gy = h * 0.78f;
+        // ground hill for most subjects
+        Path hill = new Path(); hill.moveTo(0, gy);
+        hill.quadTo(w*0.3f, gy-h*0.06f, w*0.55f, gy);
+        hill.quadTo(w*0.8f, gy+h*0.05f, w, gy-h*0.02f);
+        hill.lineTo(w, h); hill.lineTo(0, h); hill.close(); c.drawPath(hill, pt);
+        if (s.contains("cat")) {
+            c.drawOval(cx-w*0.16f, gy-h*0.16f, cx+w*0.16f, gy, pt); // body
+            c.drawCircle(cx, gy-h*0.20f, w*0.11f, pt); // head
+            Path ear = new Path();
+            ear.moveTo(cx-w*0.10f, gy-h*0.27f); ear.lineTo(cx-w*0.09f, gy-h*0.34f); ear.lineTo(cx-w*0.02f, gy-h*0.29f); ear.close();
+            ear.moveTo(cx+w*0.10f, gy-h*0.27f); ear.lineTo(cx+w*0.09f, gy-h*0.34f); ear.lineTo(cx+w*0.02f, gy-h*0.29f); ear.close();
+            c.drawPath(ear, pt);
+            pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(w*0.03f); pt.setStrokeCap(Paint.Cap.ROUND);
+            Path tail = new Path(); tail.moveTo(cx+w*0.14f, gy-h*0.03f);
+            tail.quadTo(cx+w*0.30f, gy-h*0.05f, cx+w*0.28f, gy-h*0.20f); c.drawPath(tail, pt);
+            pt.setStyle(Paint.Style.FILL);
+            pt.setColor(c3); pt.setAlpha(235);
+            c.drawCircle(cx-w*0.04f, gy-h*0.21f, w*0.012f, pt);
+            c.drawCircle(cx+w*0.04f, gy-h*0.21f, w*0.012f, pt);
+        } else if (s.contains("owl") || s.contains("penguin") || s.contains("panda")) {
+            c.drawOval(cx-w*0.13f, gy-h*0.30f, cx+w*0.13f, gy, pt);
+            pt.setColor(c3); pt.setAlpha(240);
+            c.drawCircle(cx-w*0.05f, gy-h*0.24f, w*0.028f, pt);
+            c.drawCircle(cx+w*0.05f, gy-h*0.24f, w*0.028f, pt);
+            pt.setColor(ink);
+            Path beak = new Path(); beak.moveTo(cx-w*0.03f, gy-h*0.20f);
+            beak.lineTo(cx+w*0.03f, gy-h*0.20f); beak.lineTo(cx, gy-h*0.16f); beak.close(); c.drawPath(beak, pt);
+        } else if (s.contains("bird") || s.contains("eagle") || s.contains("butterfly")) {
+            for (int i = 0; i < 5; i++) {
+                float bx = w*(0.25f+i*0.13f), by = h*(0.30f+(i%2)*0.07f), r = w*0.045f;
+                pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(w*0.012f); pt.setStrokeCap(Paint.Cap.ROUND);
+                Path wing = new Path(); wing.moveTo(bx-r, by);
+                wing.quadTo(bx-r*0.4f, by-r*0.8f, bx, by);
+                wing.quadTo(bx+r*0.4f, by-r*0.8f, bx+r, by); c.drawPath(wing, pt);
+            }
+            pt.setStyle(Paint.Style.FILL);
+        } else if (s.contains("whale") || s.contains("fish")) {
+            Path body = new Path(); body.moveTo(cx-w*0.28f, gy-h*0.12f);
+            body.quadTo(cx, gy-h*0.30f, cx+w*0.24f, gy-h*0.12f);
+            body.quadTo(cx, gy-h*0.02f, cx-w*0.28f, gy-h*0.12f); c.drawPath(body, pt);
+            Path tail = new Path(); tail.moveTo(cx+w*0.22f, gy-h*0.12f);
+            tail.lineTo(cx+w*0.34f, gy-h*0.24f); tail.lineTo(cx+w*0.32f, gy-h*0.04f); tail.close(); c.drawPath(tail, pt);
+            pt.setColor(c3); c.drawCircle(cx-w*0.16f, gy-h*0.14f, w*0.014f, pt);
+        } else if (s.contains("deer") || s.contains("horse") || s.contains("lion") || s.contains("tiger")
+                || s.contains("elephant") || s.contains("wolf") || s.contains("fox") || s.contains("dragon")) {
+            c.drawOval(cx-w*0.20f, gy-h*0.22f, cx+w*0.16f, gy-h*0.08f, pt); // body
+            c.drawCircle(cx+w*0.20f, gy-h*0.26f, w*0.075f, pt); // head
+            Path ear = new Path();
+            ear.moveTo(cx+w*0.15f, gy-h*0.32f); ear.lineTo(cx+w*0.16f, gy-h*0.40f); ear.lineTo(cx+w*0.21f, gy-h*0.33f); ear.close();
+            ear.moveTo(cx+w*0.23f, gy-h*0.32f); ear.lineTo(cx+w*0.27f, gy-h*0.40f); ear.lineTo(cx+w*0.28f, gy-h*0.31f); ear.close();
+            c.drawPath(ear, pt);
+            for (float lx : new float[]{-0.15f,-0.06f,0.07f,0.13f})
+                c.drawRect(cx+w*lx, gy-h*0.10f, cx+w*lx+w*0.035f, gy, pt);
+            pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(w*0.025f); pt.setStrokeCap(Paint.Cap.ROUND);
+            Path tail = new Path(); tail.moveTo(cx-w*0.19f, gy-h*0.18f);
+            tail.quadTo(cx-w*0.30f, gy-h*0.14f, cx-w*0.28f, gy-h*0.28f); c.drawPath(tail, pt);
+            pt.setStyle(Paint.Style.FILL);
+        } else if (s.contains("rabbit") || s.contains("astronaut") || s.contains("robot") || s.contains("mecha")) {
+            c.drawCircle(cx, gy-h*0.20f, w*0.13f, pt);
+            c.drawOval(cx-w*0.11f, gy-h*0.14f, cx+w*0.11f, gy, pt);
+            if (s.contains("rabbit")) {
+                c.drawOval(cx-w*0.10f, gy-h*0.46f, cx-w*0.02f, gy-h*0.30f, pt);
+                c.drawOval(cx+w*0.02f, gy-h*0.46f, cx+w*0.10f, gy-h*0.30f, pt);
+            }
+            pt.setColor(c3); pt.setAlpha(235);
+            c.drawCircle(cx-w*0.045f, gy-h*0.21f, w*0.016f, pt);
+            c.drawCircle(cx+w*0.045f, gy-h*0.21f, w*0.016f, pt);
+        } else if (s.contains("sea") || s.contains("ocean") || s.contains("beach") || s.contains("lake")
+                || s.contains("river") || s.contains("lagoon") || s.contains("delta") || s.contains("pier")
+                || s.contains("cliff") || s.contains("bazar") || s.contains("martin")) {
+            pt.setColor(c3);
+            for (int k = 0; k < 4; k++) {
+                pt.setAlpha(120 + k*30);
+                Path wave = new Path(); float y0 = gy - h*0.10f + k*h*0.045f;
+                wave.moveTo(0, y0);
+                for (int x = 0; x <= w; x += w/6) wave.quadTo(x+w/12f, y0-h*0.025f, x+w/6f, y0);
+                wave.lineTo(w, h); wave.lineTo(0, h); wave.close(); c.drawPath(wave, pt);
+            }
+            pt.setAlpha(255); pt.setColor(ink);
+            Path boat = new Path(); boat.moveTo(cx-w*0.16f, gy-h*0.12f);
+            boat.lineTo(cx+w*0.16f, gy-h*0.12f); boat.lineTo(cx+w*0.09f, gy-h*0.05f);
+            boat.lineTo(cx-w*0.09f, gy-h*0.05f); boat.close(); c.drawPath(boat, pt);
+            Path sail = new Path(); sail.moveTo(cx, gy-h*0.12f); sail.lineTo(cx, gy-h*0.34f);
+            sail.lineTo(cx+w*0.13f, gy-h*0.12f); sail.close(); c.drawPath(sail, pt);
+        } else if (s.contains("city") || s.contains("skyline") || s.contains("tokyo") || s.contains("paris")
+                || s.contains("dubai") || s.contains("office") || s.contains("boardroom") || s.contains("street")
+                || s.contains("town") || s.contains("istanbul") || s.contains("bridge")) {
+            java.util.Random r = new java.util.Random(seed.hashCode());
+            float x = w*0.04f;
+            while (x < w*0.92f) {
+                float bw = w*(0.07f+r.nextFloat()*0.07f), bh = h*(0.16f+r.nextFloat()*0.26f);
+                c.drawRect(x, gy-bh, x+bw, gy, pt);
+                pt.setColor(c3);
+                for (int wy = 0; wy < 6; wy++) for (int wx = 0; wx < 3; wx++)
+                    if (r.nextBoolean()) c.drawRect(x+bw*0.15f+wx*bw*0.28f, gy-bh+h*0.02f+wy*bh*0.14f,
+                        x+bw*0.15f+wx*bw*0.28f+bw*0.14f, gy-bh+h*0.035f+wy*bh*0.14f, pt);
+                pt.setColor(ink); x += bw + w*0.015f;
+            }
+        } else if (s.contains("castle") || s.contains("temple") || s.contains("pagoda") || s.contains("shrine")
+                || s.contains("cabin") || s.contains("domes")) {
+            c.drawRect(cx-w*0.18f, gy-h*0.22f, cx+w*0.18f, gy, pt);
+            c.drawRect(cx-w*0.24f, gy-h*0.30f, cx-w*0.12f, gy, pt);
+            c.drawRect(cx+w*0.12f, gy-h*0.30f, cx+w*0.24f, gy, pt);
+            Path roof = new Path();
+            roof.moveTo(cx-w*0.26f, gy-h*0.30f); roof.lineTo(cx-w*0.18f, gy-h*0.42f); roof.lineTo(cx-w*0.10f, gy-h*0.30f); roof.close();
+            roof.moveTo(cx+w*0.10f, gy-h*0.30f); roof.lineTo(cx+w*0.18f, gy-h*0.42f); roof.lineTo(cx+w*0.26f, gy-h*0.30f); roof.close();
+            roof.moveTo(cx-w*0.20f, gy-h*0.22f); roof.lineTo(cx, gy-h*0.36f); roof.lineTo(cx+w*0.20f, gy-h*0.22f); roof.close();
+            c.drawPath(roof, pt);
+            pt.setColor(c3); c.drawRect(cx-w*0.035f, gy-h*0.13f, cx+w*0.035f, gy, pt);
+        } else if (s.contains("forest") || s.contains("pine") || s.contains("tree") || s.contains("bamboo")
+                || s.contains("leaf") || s.contains("leaves") || s.contains("fern") || s.contains("garden")
+                || s.contains("blossom") || s.contains("sakura") || s.contains("cherry") || s.contains("lotus")
+                || s.contains("mushroom") || s.contains("sundarbans") || s.contains("ivy") || s.contains("moss")) {
+            java.util.Random r = new java.util.Random(seed.hashCode());
+            for (int i = 0; i < 7; i++) {
+                float tx = w*(0.10f+i*0.13f), th = h*(0.20f+r.nextFloat()*0.16f);
+                c.drawRect(tx-w*0.012f, gy-th*0.35f, tx+w*0.012f, gy, pt);
+                Path pine = new Path();
+                pine.moveTo(tx-w*0.07f, gy-th*0.30f); pine.lineTo(tx, gy-th); pine.lineTo(tx+w*0.07f, gy-th*0.30f); pine.close();
+                c.drawPath(pine, pt);
+            }
+            pt.setColor(c3); pt.setAlpha(220);
+            for (int i = 0; i < 14; i++) c.drawCircle(r.nextInt(w), (int)(gy-h*0.30f+r.nextFloat()*h*0.25f), w*0.012f, pt);
+        } else if (s.contains("mountain") || s.contains("peak") || s.contains("alps") || s.contains("valley")
+                || s.contains("canyon") || s.contains("glacier") || s.contains("sajek") || s.contains("ridge")
+                || s.contains("highlands") || s.contains("dune") || s.contains("volcano")) {
+            Path m = new Path();
+            m.moveTo(0, gy); m.lineTo(w*0.28f, gy-h*0.34f); m.lineTo(w*0.48f, gy-h*0.14f);
+            m.lineTo(w*0.68f, gy-h*0.40f); m.lineTo(w, gy); m.close(); c.drawPath(m, pt);
+            pt.setColor(android.graphics.Color.WHITE); pt.setAlpha(230);
+            Path snow = new Path();
+            snow.moveTo(w*0.62f, gy-h*0.33f); snow.lineTo(w*0.68f, gy-h*0.40f); snow.lineTo(w*0.74f, gy-h*0.33f);
+            snow.lineTo(w*0.70f, gy-h*0.30f); snow.lineTo(w*0.66f, gy-h*0.32f); snow.close(); c.drawPath(snow, pt);
+        } else if (s.contains("circuit") || s.contains("grid") || s.contains("terminal") || s.contains("ai-core")
+                || s.contains("quantum") || s.contains("graph") || s.contains("digital") || s.contains("hologram")) {
+            pt.setColor(c3); pt.setAlpha(220);
+            pt.setStyle(Paint.Style.STROKE); pt.setStrokeWidth(w*0.008f);
+            java.util.Random r = new java.util.Random(seed.hashCode());
+            for (int i = 0; i < 9; i++) {
+                float x = w*(0.12f+r.nextFloat()*0.7f), y = h*(0.18f+r.nextFloat()*0.45f);
+                c.drawLine(x, y, x+w*0.16f, y, pt); c.drawLine(x+w*0.16f, y, x+w*0.16f, y+h*0.08f, pt);
+                pt.setStyle(Paint.Style.FILL); c.drawCircle(x, y, w*0.014f, pt);
+                c.drawCircle(x+w*0.16f, y+h*0.08f, w*0.014f, pt);
+                pt.setStyle(Paint.Style.STROKE);
+            }
+            pt.setStyle(Paint.Style.FILL);
+        }
     }
 }

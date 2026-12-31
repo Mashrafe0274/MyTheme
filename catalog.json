@@ -2,7 +2,7 @@
  "wallpapers": [
   {
    "id": "cat-nature-night-alpha",
-   "name": "Nature Night Alpha",
+   "name": "Emerald Canopy",
    "cat": "Nature",
    "c1": "#061104",
    "c2": "#0F4C19",
@@ -11,7 +11,7 @@
   },
   {
    "id": "cat-nature-night-beta",
-   "name": "Nature Night Beta",
+   "name": "Ember Grove",
    "cat": "Nature",
    "c1": "#11040A",
    "c2": "#4C0F17",
@@ -20,7 +20,7 @@
   },
   {
    "id": "cat-sky-night-alpha",
-   "name": "Sky Night Alpha",
+   "name": "Midnight Sky",
    "cat": "Sky",
    "c1": "#040E11",
    "c2": "#0F294C",
@@ -29,7 +29,7 @@
   },
   {
    "id": "cat-sky-night-beta",
-   "name": "Sky Night Beta",
+   "name": "Verdant Peaks",
    "cat": "Sky",
    "c1": "#111104",
    "c2": "#3B4C0F",
@@ -38,7 +38,7 @@
   },
   {
    "id": "cat-plants-night-alpha",
-   "name": "Plants Night Alpha",
+   "name": "Violet Garden",
    "cat": "Plants",
    "c1": "#0D0411",
    "c2": "#4C0F4C",
@@ -47,7 +47,7 @@
   },
   {
    "id": "cat-plants-night-beta",
-   "name": "Plants Night Beta",
+   "name": "Lagoon Leaves",
    "cat": "Plants",
    "c1": "#041109",
    "c2": "#0F4C3A",
@@ -56,7 +56,7 @@
   },
   {
    "id": "cat-abstract-night-alpha",
-   "name": "Abstract Night Alpha",
+   "name": "Golden Smoke",
    "cat": "Abstract",
    "c1": "#110504",
    "c2": "#4C280F",
@@ -65,7 +65,7 @@
   },
   {
    "id": "cat-abstract-night-beta",
-   "name": "Abstract Night Beta",
+   "name": "Violet Flow",
    "cat": "Abstract",
    "c1": "#040611",
    "c2": "#160F4C",
@@ -74,7 +74,7 @@
   },
   {
    "id": "cat-minimalist-night-alpha",
-   "name": "Minimalist Night Alpha",
+   "name": "Mint Minimal",
    "cat": "Minimalist",
    "c1": "#0A1104",
    "c2": "#1A4C0F",
@@ -83,7 +83,7 @@
   },
   {
    "id": "cat-minimalist-night-beta",
-   "name": "Minimalist Night Beta",
+   "name": "Crimson Minimal",
    "cat": "Minimalist",
    "c1": "#11040E",
    "c2": "#4C0F2B",
@@ -92,7 +92,7 @@
   },
   {
    "id": "cat-business-night-alpha",
-   "name": "Business Night Alpha",
+   "name": "Corporate Blue",
    "cat": "Business",
    "c1": "#041111",
    "c2": "#0F3D4C",
@@ -101,7 +101,7 @@
   },
   {
    "id": "cat-business-night-beta",
-   "name": "Business Night Beta",
+   "name": "Olive Executive",
    "cat": "Business",
    "c1": "#110D04",
    "c2": "#4C490F",
@@ -110,7 +110,7 @@
   },
   {
    "id": "cat-photograph-night-alpha",
-   "name": "Photograph Night Alpha",
+   "name": "Violet City Night",
    "cat": "Photograph",
    "c1": "#090411",
    "c2": "#370F4C",
@@ -119,7 +119,7 @@
   },
   {
    "id": "cat-photograph-night-beta",
-   "name": "Photograph Night Beta",
+   "name": "Emerald Coast",
    "cat": "Photograph",
    "c1": "#041105",
    "c2": "#0F4C25",
@@ -128,7 +128,7 @@
   },
   {
    "id": "cat-cartoon-night-alpha",
-   "name": "Cartoon Night Alpha",
+   "name": "Ember Dream",
    "cat": "Cartoon",
    "c1": "#110407",
    "c2": "#4C130F",
@@ -137,7 +137,7 @@
   },
   {
    "id": "cat-cartoon-night-beta",
-   "name": "Cartoon Night Beta",
+   "name": "Indigo Dream",
    "cat": "Cartoon",
    "c1": "#040B11",
    "c2": "#0F1C4C",
@@ -146,7 +146,7 @@
   },
   {
    "id": "cat-anime-night-alpha",
-   "name": "Anime Night Alpha",
+   "name": "Verdant Anime Sky",
    "cat": "Anime",
    "c1": "#0F1104",
    "c2": "#2E4C0F",
@@ -155,7 +155,7 @@
   },
   {
    "id": "cat-anime-night-beta",
-   "name": "Anime Night Beta",
+   "name": "Rose Anime Night",
    "cat": "Anime",
    "c1": "#100411",
    "c2": "#4C0F40",
@@ -164,7 +164,7 @@
   },
   {
    "id": "cat-animals-night-alpha",
-   "name": "Animals Night Alpha",
+   "name": "Lagoon Wildlife",
    "cat": "Animals",
    "c1": "#04110C",
    "c2": "#0F4C46",
@@ -173,7 +173,7 @@
   },
   {
    "id": "cat-animals-night-beta",
-   "name": "Animals Night Beta",
+   "name": "Golden Savanna",
    "cat": "Animals",
    "c1": "#110804",
    "c2": "#4C340F",
@@ -182,7 +182,7 @@
   },
   {
    "id": "cat-travel-night-alpha",
-   "name": "Travel Night Alpha",
+   "name": "Violet Journey",
    "cat": "Travel",
    "c1": "#040411",
    "c2": "#220F4C",
@@ -191,7 +191,7 @@
   },
   {
    "id": "cat-travel-night-beta",
-   "name": "Travel Night Beta",
+   "name": "Emerald Journey",
    "cat": "Travel",
    "c1": "#081104",
    "c2": "#0F4C11",
@@ -200,7 +200,7 @@
   },
   {
    "id": "cat-os-night-alpha",
-   "name": "OS Night Alpha",
+   "name": "Crimson Circuit",
    "cat": "OS",
    "c1": "#11040C",
    "c2": "#4C0F1F",
@@ -209,7 +209,7 @@
   },
   {
    "id": "cat-os-night-beta",
-   "name": "OS Night Beta",
+   "name": "Blue Circuit",
    "cat": "OS",
    "c1": "#040F11",
    "c2": "#0F314C",
@@ -220,56 +220,56 @@
  "themes": [
   {
    "id": "cat-theme-1",
-   "name": "Catalog Emerald",
+   "name": "Amber Noir",
    "bg": "#110505",
    "card": "#280E0E",
    "accent": "#F29F24"
   },
   {
    "id": "cat-theme-2",
-   "name": "Catalog Ocean",
+   "name": "Lime Noir",
    "bg": "#110F05",
    "card": "#28220E",
    "accent": "#A4F224"
   },
   {
    "id": "cat-theme-3",
-   "name": "Catalog Violet",
+   "name": "Emerald Noir",
    "bg": "#0A1105",
    "card": "#19280E",
    "accent": "#24F245"
   },
   {
    "id": "cat-theme-4",
-   "name": "Catalog Amber",
+   "name": "Teal Noir",
    "bg": "#051109",
    "card": "#0E2817",
    "accent": "#24F2E5"
   },
   {
    "id": "cat-theme-5",
-   "name": "Catalog Rose",
+   "name": "Indigo Noir",
    "bg": "#051011",
    "card": "#0E2528",
    "accent": "#245DF2"
   },
   {
    "id": "cat-theme-6",
-   "name": "Catalog Teal",
+   "name": "Violet Noir",
    "bg": "#050611",
    "card": "#0E1028",
    "accent": "#8B24F2"
   },
   {
    "id": "cat-theme-7",
-   "name": "Catalog Indigo",
+   "name": "Rose Noir",
    "bg": "#0D0511",
    "card": "#200E28",
    "accent": "#F224B8"
   },
   {
    "id": "cat-theme-8",
-   "name": "Catalog Gold",
+   "name": "Crimson Noir",
    "bg": "#11050C",
    "card": "#280E1C",
    "accent": "#F23024"
@@ -278,42 +278,42 @@
  "fonts": [
   {
    "id": "cat-font-1",
-   "name": "Catalog Sans 200",
+   "name": "Sans Extra Light",
    "family": "sans-serif",
    "weight": 200,
    "style": 0
   },
   {
    "id": "cat-font-2",
-   "name": "Catalog Sans 600",
+   "name": "Sans Semi Bold",
    "family": "sans-serif",
    "weight": 600,
    "style": 0
   },
   {
    "id": "cat-font-3",
-   "name": "Catalog Serif 600",
+   "name": "Serif Semi Bold",
    "family": "serif",
    "weight": 600,
    "style": 0
   },
   {
    "id": "cat-font-4",
-   "name": "Catalog Condensed 600",
+   "name": "Condensed Semi Bold",
    "family": "sans-serif-condensed",
    "weight": 600,
    "style": 0
   },
   {
    "id": "cat-font-5",
-   "name": "Catalog Mono 600",
+   "name": "Monospace Semi Bold",
    "family": "monospace",
    "weight": 600,
    "style": 0
   },
   {
    "id": "cat-font-6",
-   "name": "Catalog Sans 800 Italic",
+   "name": "Sans Extra Bold Italic",
    "family": "sans-serif",
    "weight": 800,
    "style": 3

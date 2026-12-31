@@ -18,24 +18,38 @@ public class Receivers {
 
     public static class Charging extends BroadcastReceiver {
         @Override public void onReceive(Context ctx, Intent intent) {
-            if (!prefs(ctx).getBoolean("chargingFx", false)) return;
-            int pct = -1;
-            Intent b = ctx.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-            if (b != null) { int level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-                int scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
-                if (level >= 0 && scale > 0) pct = level * 100 / scale; }
+            String action = intent == null ? "" : intent.getAction();
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Intent.ACTION_POWER_DISCONNECTED.equals(action)) { nm.cancel(7001); return; }
+            if (!prefs(ctx).getBoolean("chargingFx", false)) return;
+            int pct = -1; boolean charging = true, full = false;
+            Intent b = Intent.ACTION_BATTERY_CHANGED.equals(action) ? intent
+                : ctx.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (b != null) {
+                int level = b.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int scale = b.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                if (level >= 0 && scale > 0) pct = level * 100 / scale;
+                int status = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                charging = status == BatteryManager.BATTERY_STATUS_CHARGING
+                    || status == BatteryManager.BATTERY_STATUS_FULL;
+                full = status == BatteryManager.BATTERY_STATUS_FULL || pct >= 100;
+            }
+            if (Intent.ACTION_BATTERY_CHANGED.equals(action) && !charging) { nm.cancel(7001); return; }
+            // Only re-notify when the percentage actually changes.
+            if (pct == prefs(ctx).getInt("chargingPct", -2)
+                    && Intent.ACTION_BATTERY_CHANGED.equals(action)) return;
+            prefs(ctx).edit().putInt("chargingPct", pct).apply();
             if (Build.VERSION.SDK_INT >= 26)
-                nm.createNotificationChannel(new NotificationChannel("charging", "Charging", NotificationManager.IMPORTANCE_DEFAULT));
+                nm.createNotificationChannel(new NotificationChannel("charging", "Charging", NotificationManager.IMPORTANCE_LOW));
             Intent open = new Intent(ctx, MainActivity.class);
             PendingIntent pi = PendingIntent.getActivity(ctx, 7, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder nb = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(ctx, "charging") : new Notification.Builder(ctx);
             nb.setSmallIcon(android.R.drawable.ic_lock_idle_charging)
-              .setContentTitle("⚡ Charging" + (pct >= 0 ? " • " + pct + "%" : ""))
-              .setContentText("My Theme charging effect is on")
-              .setContentIntent(pi).setAutoCancel(true);
+              .setContentTitle(full ? "✓ Battery full" : "⚡ Charging" + (pct >= 0 ? " • " + pct + "%" : ""))
+              .setContentText(full ? "Charging complete" : "My Theme charging effect is on")
+              .setContentIntent(pi).setOngoing(!full).setOnlyAlertOnce(true);
             try { nm.notify(7001, nb.build()); } catch (Exception ignored) {}
         }
     }
@@ -44,15 +58,25 @@ public class Receivers {
         @Override public void onReceive(Context ctx, Intent intent) {
             SharedPreferences p = prefs(ctx);
             if (!p.getBoolean("multiWp", false)) return;
-            String spec = p.getString("rotateNext", "");
-            if (spec.isEmpty()) return;
-            String[] f = spec.split("\\|");
+            String list = p.getString("rotateList", "");
+            String[] specs = list.isEmpty() ? new String[0] : list.split(";");
+            if (specs.length == 0) {
+                String one = p.getString("rotateNext", "");
+                if (!one.isEmpty()) specs = new String[]{one};
+            }
+            if (specs.length == 0) return;
+            int idx = Math.abs(p.getInt("rotateIdx", 0)) % specs.length;
+            String[] f = specs[idx].split("\\|");
             if (f.length < 5) return;
             final String seed = f[0];
             final int c1, c2, c3, pat;
             try { c1 = Integer.parseInt(f[1]); c2 = Integer.parseInt(f[2]);
                   c3 = Integer.parseInt(f[3]); pat = Integer.parseInt(f[4]); }
             catch (Exception e) { return; }
+            // Advance BEFORE applying, so the next alarm uses the NEXT wallpaper.
+            int next = (idx + 1) % specs.length;
+            p.edit().putInt("rotateIdx", next).putString("rotateNext", specs[next])
+             .putLong("rotateNextAt", System.currentTimeMillis() + 6L*60*60*1000).apply();
             final PendingResult pr = goAsync();
             new Thread(() -> {
                 try {
@@ -70,21 +94,54 @@ public class Receivers {
     }
 
     public static class Boot extends BroadcastReceiver {
-        @Override public void onReceive(Context ctx, Intent intent) { scheduleRotate(ctx); }
+        @Override public void onReceive(Context ctx, Intent intent) {
+            scheduleRotate(ctx, true); scheduleUpdateCheck(ctx, true);
+        }
     }
 
-    /** Arm/disarm the 6-hour rotation alarm to match the toggle. */
-    public static void scheduleRotate(Context ctx) {
+    public static class UpdateCheck extends BroadcastReceiver {
+        @Override public void onReceive(Context ctx, Intent intent) {
+            if (!prefs(ctx).getBoolean("autoUpdate", true)) return;
+            UpdateChecker.checkBackground(ctx);
+            scheduleUpdateCheck(ctx, true);
+        }
+    }
+
+    /** Arm the 6-hour rotation alarm WITHOUT resetting an already-armed one
+     *  (opening the app must not push rotation 6 hours into the future). */
+    public static void scheduleRotate(Context ctx) { scheduleRotate(ctx, false); }
+    public static void scheduleRotate(Context ctx, boolean force) {
         android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         Intent i = new Intent(ctx, Rotate.class);
         PendingIntent pi = PendingIntent.getBroadcast(ctx, 9001, i,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (prefs(ctx).getBoolean("multiWp", false)) {
-            long interval = 6L * 60 * 60 * 1000;
-            am.setInexactRepeating(android.app.AlarmManager.RTC_WAKEUP,
-                System.currentTimeMillis() + interval, interval, pi);
-        } else {
-            am.cancel(pi);
+        SharedPreferences p = prefs(ctx);
+        if (!p.getBoolean("multiWp", false)) { am.cancel(pi); p.edit().remove("rotateNextAt").apply(); return; }
+        long interval = 6L * 60 * 60 * 1000;
+        long nextAt = p.getLong("rotateNextAt", 0);
+        long now = System.currentTimeMillis();
+        if (force || nextAt <= now) {
+            nextAt = now + interval;
+            p.edit().putLong("rotateNextAt", nextAt).apply();
+            am.setInexactRepeating(android.app.AlarmManager.RTC_WAKEUP, nextAt, interval, pi);
+        }
+    }
+
+    /** Background update check every ~6 hours; notification once per version. */
+    public static void scheduleUpdateCheck(Context ctx, boolean force) {
+        android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        Intent i = new Intent(ctx, UpdateCheck.class);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, 9002, i,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        SharedPreferences p = prefs(ctx);
+        if (!p.getBoolean("autoUpdate", true)) { am.cancel(pi); return; }
+        long interval = 6L * 60 * 60 * 1000;
+        long nextAt = p.getLong("updateCheckAt", 0);
+        long now = System.currentTimeMillis();
+        if (force || nextAt <= now) {
+            nextAt = now + interval;
+            p.edit().putLong("updateCheckAt", nextAt).apply();
+            am.setInexactRepeating(android.app.AlarmManager.RTC_WAKEUP, nextAt, interval, pi);
         }
     }
 }
