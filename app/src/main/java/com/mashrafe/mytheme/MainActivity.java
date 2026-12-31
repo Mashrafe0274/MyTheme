@@ -51,7 +51,7 @@ import java.util.Set;
 
 /** My Theme — wallpapers, themes, fonts. Original design; screenshots were idea only. */
 public class MainActivity extends Activity {
-    static final String VERSION = "2.1";
+    static final String VERSION = "2.2";
     SharedPreferences p;
     FrameLayout root;
     LinearLayout page;
@@ -89,10 +89,15 @@ public class MainActivity extends Activity {
     boolean splashDone = false;
     boolean catalogLoading = false; int catalogGen = 0; boolean busyAction = false;
     boolean updateDialogShowing = false; String updateShownVersion = "";
+    // Last update found this session, so Cancel -> next open/resume
+    // re-shows the popup immediately without waiting for network.
+    String cachedUpdateVersion = "", cachedUpdateLog = "", cachedUpdateUrl = "";
+    boolean forceUpdateCheck = false; // notification tap
+    boolean waitingNotifPermission = false;
     boolean menuOpen = false; View menuOverlay = null;
     final java.util.Map<String,Integer> scrollPos = new java.util.HashMap<>();
     ScrollView curScroll = null; Wp pendingDownload = null; String[] pendingFont = null;
-    long lastAutoUpdateCheck = 0; final android.os.Handler searchHandler = new android.os.Handler();
+    final android.os.Handler searchHandler = new android.os.Handler();
     android.content.BroadcastReceiver chargingReceiver = null;
 
     // ---------- data ----------
@@ -165,6 +170,8 @@ public class MainActivity extends Activity {
             tab = b.getString("tab", "home"); homeTab = b.getString("homeTab", "Recommended");
             query = b.getString("query", "");
         }
+        if (getIntent() != null && getIntent().getBooleanExtra("open_update", false))
+            forceUpdateCheck = true;
         chargingReceiver = new Receivers.Charging();
         android.content.IntentFilter cf = new android.content.IntentFilter();
         cf.addAction(Intent.ACTION_BATTERY_CHANGED);
@@ -179,10 +186,61 @@ public class MainActivity extends Activity {
         }
         showSplash();
     }
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // Notification tap: pop up immediately, even if auto-update
+        // is OFF or this version was already shown/cancelled.
+        if (intent != null && intent.getBooleanExtra("open_update", false)) {
+            updateShownVersion = "";
+            if (splashDone) checkUpdate(true); else forceUpdateCheck = true;
+        }
+    }
     @Override protected void onResume() {
         super.onResume();
-        // Auto check on resume, but the same version popup only once per session.
-        if (splashDone && p.getBoolean("autoUpdate", true)) checkUpdate(false);
+        if (!splashDone || waitingNotifPermission) return;
+        // Returning from the install-permission Settings page (or a
+        // fresh open after tapping Update) resumes by itself.
+        if (handlePendingInstall()) return;
+        // Immediate popup on resume if a newer version exists.
+        // Cancel only dismisses it for this foreground visit:
+        // onStop clears the shown marker, so the next open/resume
+        // shows it again. Auto-update OFF = no auto popup (manual
+        // check and notification tap still work).
+        if (p.getBoolean("autoUpdate", true)) checkUpdate(false);
+    }
+    @Override protected void onStop() {
+        // Next open/resume may show the update popup again.
+        updateShownVersion = "";
+        super.onStop();
+    }
+    /** True when a pending install was handled (download resumed,
+     *  or popup re-offered because permission is still off). */
+    boolean handlePendingInstall() {
+        String url = UpdateChecker.peekPendingInstall(this);
+        if (url.isEmpty()) return false;
+        String ver = UpdateChecker.pendingInstallVersion(this);
+        if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) {
+            UpdateChecker.downloadAndInstall(this, url, ver, m -> toast(m));
+        } else {
+            UpdateChecker.clearPendingInstall(this);
+            updateShownVersion = "";
+            checkUpdate(true);
+        }
+        return true;
+    }
+    /** Ask notification permission once (auto-update notification
+     *  needs it on Android 13+); returns true if a request is now
+     *  showing, so the caller can wait for its result. */
+    boolean askNotificationPermissionOnce() {
+        if (Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED
+                || p.getBoolean("notifAsked", false)) return false;
+        p.edit().putBoolean("notifAsked", true).apply();
+        waitingNotifPermission = true;
+        requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 44);
+        return true;
     }
     @Override protected void onDestroy() {
         try { if (chargingReceiver != null) unregisterReceiver(chargingReceiver); }
@@ -212,6 +270,17 @@ public class MainActivity extends Activity {
             p.edit().putBoolean("chargingFx", false).apply();
             toast("Notification permission off — charging effect turned OFF");
             if (curOpen != null) { restoring = true; try { curOpen.run(); } finally { restoring = false; } }
+        }
+        if (code == 44) {
+            waitingNotifPermission = false;
+            // Update-notification permission answered: now run the
+            // open check that was waiting behind the system dialog.
+            // Denied is fine — popup still works, notification waits.
+            if (splashDone && !handlePendingInstall()
+                    && (forceUpdateCheck || p.getBoolean("autoUpdate", true))) {
+                boolean manual = forceUpdateCheck; forceUpdateCheck = false;
+                checkUpdate(manual);
+            }
         }
         if (code == 43) {
             if (granted && pendingDownload != null) download(pendingDownload);
@@ -276,7 +345,15 @@ public class MainActivity extends Activity {
 
     void finishSplash() {
         if (splashDone || isFinishing() || isDestroyed()) return;
-        splashDone = true; show(tab); checkUpdate(false); fetchCatalog(false);
+        splashDone = true; show(tab); fetchCatalog(false);
+        if (handlePendingInstall()) return;
+        boolean auto = p.getBoolean("autoUpdate", true);
+        // Notification permission first (once, never over splash);
+        // its result handler runs the waiting update check.
+        if (auto && askNotificationPermissionOnce()) return;
+        if (forceUpdateCheck) { forceUpdateCheck = false; checkUpdate(true); }
+        else if (auto) checkUpdate(false);
+        // Auto-update OFF: no popup on open. Manual check only.
     }
     // ---------- helpers ----------
     int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -1430,14 +1507,19 @@ public class MainActivity extends Activity {
         box.addView(sv);
         LinearLayout r = row(); r.setGravity(Gravity.END);
         AlertDialog dlg = new AlertDialog.Builder(this).setView(box).create();
+        // Cancel / OK side by side, equal width.
         if (cancelText != null) {
             Button cancel = btn(cancelText, t.card, t.text, 13);
             cancel.setOnClickListener(v -> { dlg.dismiss(); if (onCancel != null) onCancel.run(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(dp(4), dp(6), dp(4), 0); cancel.setLayoutParams(lp);
             r.addView(cancel);
         }
         if (okText != null) {
             Button ok = btn(okText, t.accent, t.accentText, 13);
             ok.setOnClickListener(v -> { dlg.dismiss(); if (onOk != null) onOk.run(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(dp(4), dp(6), dp(4), 0); ok.setLayoutParams(lp);
             r.addView(ok);
         }
         box.addView(r);
@@ -1499,7 +1581,19 @@ public class MainActivity extends Activity {
                 if (liked == 0) toast("⚠️ Like some wallpapers first, otherwise rotation has nothing to show");
             }
         }
-        if (key.equals("autoUpdate")) Receivers.scheduleUpdateCheck(this, true);
+        if (key.equals("autoUpdate")) {
+            Receivers.scheduleUpdateCheck(this, true);
+            if (on) {
+                // Notification needs permission on Android 13+;
+                // ask now (once) and check immediately either way.
+                updateShownVersion = "";
+                if (!askNotificationPermissionOnce()) checkUpdate(false);
+            } else {
+                android.app.NotificationManager nm = (android.app.NotificationManager)
+                    getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(7002);
+            }
+        }
     }
     void showSettings() { inSub=true;
         enter("sub:settings", () -> showSettings());
@@ -1523,6 +1617,10 @@ public class MainActivity extends Activity {
         }
         page.addView(c);
         toggleRow(t, "Auto update app", "autoUpdate", true);
+        if (p.getBoolean("autoUpdate", true) && Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                   != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            page.addView(tv("⚠️ Notification permission is OFF — update notification will not show (popup on open still works).", 12, t.text, true, Gravity.CENTER));
         toggleRow(t, "⚡ Charging effect", "chargingFx", false);
         if (p.getBoolean("chargingFx", false) && Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -1822,27 +1920,40 @@ public class MainActivity extends Activity {
             r.addView(open); ac.addView(r); page.addView(ac);
         }
     }
+    void showUpdatePopup(String version, String changelog, String url) {
+        if (updateDialogShowing || isFinishing() || isDestroyed()) return;
+        updateShownVersion = version; updateDialogShowing = true;
+        Th t = th();
+        TextView body = tv("What Is New In This Version\n\n" + changelog,
+            14, t.text, false, Gravity.START);
+        // Update / Cancel side by side. Cancel dismisses only for
+        // this visit; next open/resume shows the popup again.
+        AlertDialog dlg = premiumDialog(t, "⬆ Update Available " + version, body,
+            "Update", () -> UpdateChecker.downloadAndInstall(this, url, version, m -> toast(m)),
+            "Cancel", null);
+        dlg.setOnDismissListener(d -> updateDialogShowing = false);
+    }
     void checkUpdate(boolean manual) {
-        // Auto check at most every 15 minutes (resume must not spam network).
-        if (!manual) {
-            long now = System.currentTimeMillis();
-            if (now - lastAutoUpdateCheck < 15L * 60 * 1000) return;
-            lastAutoUpdateCheck = now;
-        }
+        // Cached newer version: popup at once on open/resume, then a
+        // network refresh below catches anything even newer.
+        if (!manual && !cachedUpdateVersion.isEmpty()
+                && !cachedUpdateVersion.equals(updateShownVersion)
+                && UpdateChecker.cmp(cachedUpdateVersion, VERSION) > 0)
+            showUpdatePopup(cachedUpdateVersion, cachedUpdateLog, cachedUpdateUrl);
         UpdateChecker.check(this, (status, message, version, changelog, url) -> {
             if (isFinishing() || isDestroyed()) return;
             if (status.equals("update")) {
+                cachedUpdateVersion = version; cachedUpdateLog = changelog; cachedUpdateUrl = url;
                 if (updateDialogShowing) return;
                 if (!manual && version.equals(updateShownVersion)) return;
-                updateShownVersion = version; updateDialogShowing = true;
-                Th t = th();
-                TextView body = tv("What Is New In This Version\n\n" + changelog,
-                    14, t.text, false, Gravity.START);
-                AlertDialog dlg = premiumDialog(t, "⬆ Update Available " + version, body,
-                    "Update", () -> UpdateChecker.downloadAndInstall(this, url, m -> toast(m)),
-                    "Cancel", null);
-                dlg.setOnDismissListener(d -> updateDialogShowing = false);
-            } else if (manual) toast(message.isEmpty() ? "You are on the latest version" : message);
+                showUpdatePopup(version, changelog, url);
+            } else if (status.equals("latest")) {
+                cachedUpdateVersion = ""; cachedUpdateLog = ""; cachedUpdateUrl = "";
+                if (manual) toast(message.isEmpty() ? "You are on the latest version" : message);
+            } else if (manual) {
+                toast(message.isEmpty() ? "Could not check update (no internet?)" : message);
+            }
+            // Auto check offline/error: completely silent.
         });
     }
 }

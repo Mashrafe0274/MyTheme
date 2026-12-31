@@ -61,7 +61,7 @@ fi
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
   --out MyTheme.apk "$OUT/aligned.apk"
 "$BT/apksigner" verify --verbose MyTheme.apk | head -5
-EXPECTED_CERT_SHA256=""
+EXPECTED_CERT_SHA256="5842a70123769e1045091176882e08611f2b77881854b0c8bf3864c7c1dfe0dc"
 ACTUAL_CERT_SHA256="$("$BT/apksigner" verify --print-certs MyTheme.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
 echo "signer SHA-256: $ACTUAL_CERT_SHA256"
 if [ -n "$EXPECTED_CERT_SHA256" ] && [ "${ALLOW_NEW_KEYSTORE:-0}" != "1" ] && [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then

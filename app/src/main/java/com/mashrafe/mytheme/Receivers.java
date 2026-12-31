@@ -98,17 +98,35 @@ public class Receivers {
         }
     }
 
+    /** Boot AND app-update (MY_PACKAGE_REPLACED): alarms do not
+     *  survive either, so re-arm both and check for an update now. */
     public static class Boot extends BroadcastReceiver {
         @Override public void onReceive(Context ctx, Intent intent) {
             scheduleRotate(ctx, true); scheduleUpdateCheck(ctx, true);
+            if (!prefs(ctx).getBoolean("autoUpdate", true)) return;
+            final PendingResult pr = goAsync();
+            new Thread(() -> {
+                try { UpdateChecker.checkBackgroundSync(ctx); }
+                finally { pr.finish(); }
+            }).start();
         }
     }
 
     public static class UpdateCheck extends BroadcastReceiver {
         @Override public void onReceive(Context ctx, Intent intent) {
-            if (!prefs(ctx).getBoolean("autoUpdate", true)) return;
-            UpdateChecker.checkBackground(ctx);
+            if (!prefs(ctx).getBoolean("autoUpdate", true)) {
+                scheduleUpdateCheck(ctx, true); // cancels the alarm
+                return;
+            }
+            // Arm the NEXT 15-minute check first, then check now.
+            // goAsync keeps the process alive until the check ends;
+            // a bare thread could be killed before notifying.
             scheduleUpdateCheck(ctx, true);
+            final PendingResult pr = goAsync();
+            new Thread(() -> {
+                try { UpdateChecker.checkBackgroundSync(ctx); }
+                finally { pr.finish(); }
+            }).start();
         }
     }
 
@@ -136,23 +154,28 @@ public class Receivers {
         }
     }
 
-    /** Background update check every ~6 hours; notification once per version. */
+    /** Background update check every ~15 minutes; notification once
+     *  per version. Safe to call on every app open: the saved next
+     *  time is kept (opening the app never pushes the check away),
+     *  but a stale saved time from an older version (e.g. the old
+     *  6-hour schedule) is clamped into the next 15 minutes. */
     public static void scheduleUpdateCheck(Context ctx, boolean force) {
         android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         Intent i = new Intent(ctx, UpdateCheck.class);
         PendingIntent pi = PendingIntent.getBroadcast(ctx, 9002, i,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         SharedPreferences p = prefs(ctx);
-        if (!p.getBoolean("autoUpdate", true)) { am.cancel(pi); return; }
-        long interval = 6L * 60 * 60 * 1000;
+        if (!p.getBoolean("autoUpdate", true)) {
+            am.cancel(pi); p.edit().remove("updateCheckAt").apply(); return;
+        }
+        long interval = 15L * 60 * 1000;
         long nextAt = p.getLong("updateCheckAt", 0);
         long now = System.currentTimeMillis();
-        boolean needArm = force || nextAt <= now;
-        if (nextAt <= 0) nextAt = now + interval;
-        else if (nextAt <= now) nextAt = now + 60_000;
-        if (needArm) {
-            p.edit().putLong("updateCheckAt", nextAt).apply();
-            am.setInexactRepeating(android.app.AlarmManager.RTC_WAKEUP, nextAt, interval, pi);
-        }
+        // Overdue (alarm just fired / boot) or impossibly far away:
+        // next check one interval from now — never +60s, which would
+        // re-fire every minute, and never hours away.
+        if (nextAt <= now || nextAt > now + interval) nextAt = now + interval;
+        p.edit().putLong("updateCheckAt", nextAt).apply();
+        am.setInexactRepeating(android.app.AlarmManager.RTC_WAKEUP, nextAt, interval, pi);
     }
 }
