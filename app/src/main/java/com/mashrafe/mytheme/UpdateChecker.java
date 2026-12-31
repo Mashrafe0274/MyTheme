@@ -46,6 +46,7 @@ public class UpdateChecker {
     static volatile boolean downloading=false; static volatile boolean cancelDownload=false;
 
     public static void check(Activity act,Callback cb){
+        lastDigest=""; lastSize=0; // never verify against a stale release
         Handler h=new Handler(Looper.getMainLooper());
         new Thread(()->{
             try{
@@ -96,7 +97,8 @@ public class UpdateChecker {
                 if(c.getResponseCode()!=200)return;
                 StringBuilder sb=new StringBuilder();
                 try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8))){
-                    String line;while((line=r.readLine())!=null)sb.append(line);
+                    String line;while((line=r.readLine())!=null){sb.append(line);
+                        if(sb.length()>2_000_000)return;}
                 }
                 JSONObject o=new JSONObject(sb.toString());
                 String tag=o.optString("tag_name","").replace("v","");
@@ -125,6 +127,7 @@ public class UpdateChecker {
      *  releases/latest redirect, then read the release page for the
      *  encoded MSC1 changelog so the popup still shows the serial list. */
     static void fallback(Activity act,Handler h,Callback cb){
+        lastDigest=""; lastSize=0;
         try{
             HttpURLConnection c=(HttpURLConnection)new URL(
                 "https://github.com/Mashrafe0274/MyTheme/releases/latest").openConnection();
@@ -258,9 +261,10 @@ public class UpdateChecker {
                     throw new Exception("file check failed");
                 PackageInfo pi=act.getPackageManager().getPackageArchiveInfo(out.getAbsolutePath(),0);
                 PackageInfo cur=act.getPackageManager().getPackageInfo(act.getPackageName(),0);
+                if(pi==null)throw new Exception("downloaded file is not a valid app");
                 long newCode=Build.VERSION.SDK_INT>=28?pi.getLongVersionCode():pi.versionCode;
                 long curCode=Build.VERSION.SDK_INT>=28?cur.getLongVersionCode():cur.versionCode;
-                if(pi==null||!pi.packageName.equals(act.getPackageName())||newCode<=curCode)
+                if(!pi.packageName.equals(act.getPackageName())||newCode<=curCode)
                     throw new Exception("downloaded file is not a newer My Theme");
                 if(!sameSignature(act,out))throw new Exception("signature mismatch");
                 Uri uri=new Uri.Builder().scheme("content")

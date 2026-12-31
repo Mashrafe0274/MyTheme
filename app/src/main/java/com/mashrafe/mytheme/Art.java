@@ -77,6 +77,9 @@ final class Art {
      *  skyline, mountains, trees...). Honest pattern art, not a photo. */
     static void overlay(Canvas c, String seed, int c1, int c3, int w, int h) {
         String s = seed == null ? "" : seed.toLowerCase(java.util.Locale.ROOT);
+        // Catalog ids all start with "cat-" (catalog, not cat): strip that
+        // prefix so every catalog wallpaper does not get a cat silhouette.
+        if (s.startsWith("cat-")) s = s.substring(4);
         Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
         int ink = android.graphics.Color.argb(215, 4, 10, 8);
         pt.setColor(ink);

@@ -33,6 +33,11 @@ public class Receivers {
                 charging = status == BatteryManager.BATTERY_STATUS_CHARGING
                     || status == BatteryManager.BATTERY_STATUS_FULL;
                 full = status == BatteryManager.BATTERY_STATUS_FULL || pct >= 100;
+                // Toggle turned ON while unplugged must not fake "Charging".
+                if (Intent.ACTION_POWER_CONNECTED.equals(action)
+                        && b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) == 0 && !charging) {
+                    nm.cancel(7001); return;
+                }
             }
             if (Intent.ACTION_BATTERY_CHANGED.equals(action) && !charging) { nm.cancel(7001); return; }
             // Only re-notify when the percentage actually changes.
@@ -120,8 +125,12 @@ public class Receivers {
         long interval = 6L * 60 * 60 * 1000;
         long nextAt = p.getLong("rotateNextAt", 0);
         long now = System.currentTimeMillis();
-        if (force || nextAt <= now) {
-            nextAt = now + interval;
+        // force = re-arm (boot / app open / app update cleared the alarm)
+        // at the SAVED time; an overdue rotation runs soon, not +6 hours.
+        boolean needArm = force || nextAt <= now;
+        if (nextAt <= 0) nextAt = now + interval;
+        else if (nextAt <= now) nextAt = now + 60_000;
+        if (needArm) {
             p.edit().putLong("rotateNextAt", nextAt).apply();
             am.setInexactRepeating(android.app.AlarmManager.RTC_WAKEUP, nextAt, interval, pi);
         }
@@ -138,8 +147,10 @@ public class Receivers {
         long interval = 6L * 60 * 60 * 1000;
         long nextAt = p.getLong("updateCheckAt", 0);
         long now = System.currentTimeMillis();
-        if (force || nextAt <= now) {
-            nextAt = now + interval;
+        boolean needArm = force || nextAt <= now;
+        if (nextAt <= 0) nextAt = now + interval;
+        else if (nextAt <= now) nextAt = now + 60_000;
+        if (needArm) {
             p.edit().putLong("updateCheckAt", nextAt).apply();
             am.setInexactRepeating(android.app.AlarmManager.RTC_WAKEUP, nextAt, interval, pi);
         }

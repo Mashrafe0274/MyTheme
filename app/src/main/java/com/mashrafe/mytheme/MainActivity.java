@@ -51,7 +51,7 @@ import java.util.Set;
 
 /** My Theme — wallpapers, themes, fonts. Original design; screenshots were idea only. */
 public class MainActivity extends Activity {
-    static final String VERSION = "2.0";
+    static final String VERSION = "2.1";
     SharedPreferences p;
     FrameLayout root;
     LinearLayout page;
@@ -91,7 +91,8 @@ public class MainActivity extends Activity {
     boolean updateDialogShowing = false; String updateShownVersion = "";
     boolean menuOpen = false; View menuOverlay = null;
     final java.util.Map<String,Integer> scrollPos = new java.util.HashMap<>();
-    ScrollView curScroll = null; String pendingDownloadId = null;
+    ScrollView curScroll = null; Wp pendingDownload = null; String[] pendingFont = null;
+    long lastAutoUpdateCheck = 0; final android.os.Handler searchHandler = new android.os.Handler();
     android.content.BroadcastReceiver chargingReceiver = null;
 
     // ---------- data ----------
@@ -203,16 +204,20 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, res);
         boolean granted = res.length > 0
             && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (code == 42 && granted && p.getBoolean("chargingFx", false)) {
+            new Receivers.Charging().onReceive(this,
+                new Intent(Intent.ACTION_POWER_CONNECTED));
+        }
         if (code == 42 && !granted) {
             p.edit().putBoolean("chargingFx", false).apply();
             toast("Notification permission off — charging effect turned OFF");
             if (curOpen != null) { restoring = true; try { curOpen.run(); } finally { restoring = false; } }
         }
         if (code == 43) {
-            if (granted && pendingDownloadId != null) {
-                for (Wp w : allWps()) if (w.id.equals(pendingDownloadId)) download(w);
-            } else if (!granted) toast("Storage permission needed to download on this Android version");
-            pendingDownloadId = null;
+            if (granted && pendingDownload != null) download(pendingDownload);
+            else if (granted && pendingFont != null) downloadFontPreview(pendingFont);
+            else if (!granted) toast("Storage permission needed to download on this Android version");
+            pendingDownload = null; pendingFont = null;
         }
     }
 
@@ -239,7 +244,7 @@ public class MainActivity extends Activity {
         }
         p.edit().putBoolean("idsMigrated", true).apply();
     }
-    void armToggles() { Receivers.scheduleRotate(this); Receivers.scheduleUpdateCheck(this, false); }
+    void armToggles() { Receivers.scheduleRotate(this, true); Receivers.scheduleUpdateCheck(this, true); }
     void showSplash() {
         Th t = th();
         LinearLayout l = col(t.bg); premiumBg(l,t); l.setGravity(Gravity.CENTER);
@@ -270,7 +275,7 @@ public class MainActivity extends Activity {
     }
 
     void finishSplash() {
-        if (splashDone) return;
+        if (splashDone || isFinishing() || isDestroyed()) return;
         splashDone = true; show(tab); checkUpdate(false); fetchCatalog(false);
     }
     // ---------- helpers ----------
@@ -423,6 +428,7 @@ public class MainActivity extends Activity {
                 org.json.JSONObject w = wa.optJSONObject(i); if (w == null) continue;
                 String name = w.optString("name","").trim(); if (name.isEmpty()) continue;
                 String id = w.optString("id","").trim(); if (id.isEmpty()) id = "cat-" + slug(name);
+                id = id.replaceAll("[^A-Za-z0-9._-]", "-");
                 if (!seen.add(id)) continue;
                 String cat = w.optString("cat","Nature");
                 boolean knownCat = false;
@@ -441,6 +447,7 @@ public class MainActivity extends Activity {
                 org.json.JSONObject w = ta.optJSONObject(i); if (w == null) continue;
                 String name = w.optString("name","").trim(); if (name.isEmpty()) continue;
                 String id = w.optString("id","").trim(); if (id.isEmpty()) id = "cat-" + slug(name);
+                id = id.replaceAll("[^A-Za-z0-9._-]", "-");
                 if (!seenT.add(id)) continue;
                 nt.add(new String[]{id, name,
                     String.format("#%06X", safeColor(w.optString("bg",""),0xFF04231A)&0xFFFFFF),
@@ -453,6 +460,7 @@ public class MainActivity extends Activity {
                 org.json.JSONObject w = fa.optJSONObject(i); if (w == null) continue;
                 String name = w.optString("name","").trim(); if (name.isEmpty()) continue;
                 String id = w.optString("id","").trim(); if (id.isEmpty()) id = "cat-" + slug(name);
+                id = id.replaceAll("[^A-Za-z0-9._-]", "-");
                 if (!seenF.add(id)) continue;
                 int weight = Math.max(100, Math.min(900, w.optInt("weight", 400)));
                 int style = Math.max(0, Math.min(3, w.optInt("style", 0)));
@@ -599,7 +607,13 @@ public class MainActivity extends Activity {
             public void onTextChanged(CharSequence s,int a,int b,int c){}
             public void afterTextChanged(Editable s) {
                 String q = s.toString();
-                if (!q.equals(query)) { query = q; refreshResults(); }
+                if (!q.equals(query)) {
+                    query = q;
+                    // Debounce: re-rendering 52 theme / 39 font cards on
+                    // every keystroke lags typing.
+                    searchHandler.removeCallbacksAndMessages(null);
+                    searchHandler.postDelayed(() -> refreshResults(), 250);
+                }
             }
         });
         wrap.addView(e);
@@ -621,15 +635,28 @@ public class MainActivity extends Activity {
         else renderHomeContent(t);
         page = saved;
     }
-    boolean match(String s) {
+    String normalizedQuery() {
         String q = query.trim().toLowerCase(Locale.ROOT);
-        if (q.isEmpty()) return true;
         String[][] syn = {{"ওয়ালপেপার","wallpaper"},{"থিম","theme"},{"ফন্ট","font"},
             {"ডার্ক","dark"},{"কালো","dark"},{"প্রকৃতি","nature"},{"আকাশ","sky"},
             {"গাছ","plants"},{"পশু","animals"},{"বিড়াল","cat"},{"ভ্রমণ","travel"},
             {"সংগ্রহ","collection"},{"পছন্দ","liked"}};
         for (String[] pair : syn) if (q.contains(pair[0])) q = q.replace(pair[0], pair[1]);
-        return s.toLowerCase(Locale.ROOT).contains(q);
+        return q;
+    }
+    boolean match(String s) {
+        String q = normalizedQuery();
+        return q.isEmpty() || s.toLowerCase(Locale.ROOT).contains(q);
+    }
+    /** Searching the word "wallpaper"/"theme"/"font" (or Bangla) shows that
+     *  whole section instead of nothing. */
+    boolean matchKind(String s, String kind) {
+        String q = normalizedQuery();
+        if (q.contains(kind)) {
+            String rest = q.replace(kind, "").trim();
+            return rest.isEmpty() || s.toLowerCase(Locale.ROOT).contains(rest);
+        }
+        return match(s);
     }
 
     int gridCols() {
@@ -663,10 +690,12 @@ public class MainActivity extends Activity {
             cell.addView(n);
             LinearLayout chipRow = row(); chipRow.setGravity(Gravity.CENTER);
             boolean dl = downloads().contains(w.id);
-            chipRow.addView(chip(dl ? "✓ DOWNLOADED" : "✦ FREE", alpha(t.accent,210), t.accentText, 9));
+            TextView dlChip = chip(dl ? "✓ DOWNLOADED" : "✦ FREE", alpha(t.accent,210), t.accentText, 8);
+            dlChip.setPadding(dp(6), dp(4), dp(6), dp(4));
+            chipRow.addView(dlChip);
             Button heart = btn(isFav(w) ? "❤️" : "🤍", t.card, t.text, 12);
             heart.setContentDescription(isFav(w) ? "Remove from Liked" : "Add to Liked");
-            heart.setMinWidth(dp(48));
+            heart.setMinWidth(dp(40)); heart.setPadding(dp(4), dp(6), dp(4), dp(6));
             heart.setOnClickListener(v -> { toggleFav(w);
                 heart.setText(isFav(w) ? "❤️" : "🤍"); });
             chipRow.addView(heart);
@@ -683,7 +712,7 @@ public class MainActivity extends Activity {
     }
     List<Wp> filtered(String cat) {
         List<Wp> l = new ArrayList<>();
-        for (Wp w : allWps()) if ((cat == null || w.cat.equals(cat)) && match(w.name + " " + w.cat)) l.add(w);
+        for (Wp w : allWps()) if ((cat == null || w.cat.equals(cat)) && matchKind(w.name + " " + w.cat, "wallpaper")) l.add(w);
         return l;
     }
 
@@ -716,11 +745,11 @@ public class MainActivity extends Activity {
                 page.addView(tv("Wallpapers", 16, t.text, true, Gravity.START));
                 wallpaperGrid(t, wl); }
             boolean themeHit = false;
-            for (String[] x : allThemes()) if (match(x[1])) themeHit = true;
+            for (String[] x : allThemes()) if (matchKind(x[1], "theme")) themeHit = true;
             if (themeHit) { any = true;
                 page.addView(tv("Themes", 16, t.text, true, Gravity.START)); themeList(t); }
             boolean fontHit = false;
-            for (String[] x : allFonts()) if (match(x[1])) fontHit = true;
+            for (String[] x : allFonts()) if (matchKind(x[1], "font")) fontHit = true;
             if (fontHit) { any = true;
                 page.addView(tv("Fonts", 16, t.text, true, Gravity.START)); fontList(t); }
             if (!any) page.addView(tv("Nothing found. Try another search.", 14, t.sub, false, Gravity.CENTER));
@@ -748,11 +777,11 @@ public class MainActivity extends Activity {
     void themeList(Th t) {
         page.addView(tv(allThemes().size() + " themes • mostly dark", 12, t.sub, false, Gravity.CENTER));
         boolean anyTheme = false;
-        for (String[] x : allThemes()) if (match(x[1])) anyTheme = true;
+        for (String[] x : allThemes()) if (matchKind(x[1], "theme")) anyTheme = true;
         if (!anyTheme) { page.addView(tv("Nothing found. Try another search.", 14, t.sub, false, Gravity.CENTER)); return; }
         String curId = selectedTheme()[0];
         for (String[] s : allThemes()) {
-            if (!match(s[1])) continue;
+            if (!matchKind(s[1], "theme")) continue;
             boolean cur = s[0].equals(curId);
             LinearLayout c = card(t);
             LinearLayout r = row();
@@ -762,7 +791,7 @@ public class MainActivity extends Activity {
             sw.setGravity(Gravity.CENTER);
             sw.addView(tv("Aa", 20, Color.parseColor(s[4]), true, Gravity.CENTER));
             r.addView(sw);
-            LinearLayout mid = col(t.card);
+            LinearLayout mid = col(Color.TRANSPARENT);
             mid.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
             mid.addView(tv(s[1], 15, t.text, true, Gravity.START));
             mid.addView(tv(cur ? "✓ Applied" : "Free", 12, t.sub, false, Gravity.START));
@@ -805,11 +834,11 @@ public class MainActivity extends Activity {
         page.addView(tv(allFonts().size() + " fonts • tap Apply to use in app", 12, t.sub, false, Gravity.CENTER));
         page.addView(tv("Note: Bangla preview may use your phone's Bengali font if the selected font has no Bangla letters. Font looks can differ by phone brand.", 11, t.sub, false, Gravity.CENTER));
         boolean anyFont = false;
-        for (String[] x : allFonts()) if (match(x[1])) anyFont = true;
+        for (String[] x : allFonts()) if (matchKind(x[1], "font")) anyFont = true;
         if (!anyFont) { page.addView(tv("Nothing found. Try another search.", 14, t.sub, false, Gravity.CENTER)); return; }
         String curId = selectedFont()[0];
         for (String[] s : allFonts()) {
-            if (!match(s[1])) continue;
+            if (!matchKind(s[1], "font")) continue;
             boolean cur = s[0].equals(curId);
             LinearLayout c = card(t);
             TextView prev = tv(s[1] + "\nHello • আসসালামু আলাইকুম • 1234567890", 21, t.text, false, Gravity.CENTER);
@@ -851,6 +880,13 @@ public class MainActivity extends Activity {
         toast("Could not open phone settings");
     }
     void downloadFontPreview(String[] s) {
+        if (Build.VERSION.SDK_INT < 29
+                && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                   != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            pendingFont = s;
+            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 43);
+            return;
+        }
         new Thread(() -> {
             try {
                 Bitmap bmp = Bitmap.createBitmap(1080, 720, Bitmap.Config.ARGB_8888);
@@ -979,6 +1015,9 @@ public class MainActivity extends Activity {
         if (title.contains("Resources")) { List<Wp> l=new ArrayList<>();
             for (Wp w : allWps()) if (isFav(w) || downloads().contains(w.id)) l.add(w); return l; }
         if (title.equals("All Wallpapers")) return filtered(null);
+        if (title.equals("Dark Collection")) { List<Wp> l = new ArrayList<>();
+            for (Wp w : allWps()) if (Color.red(w.c1) + Color.green(w.c1) + Color.blue(w.c1) < 220) l.add(w);
+            return l; }
         return filtered(title);
     }
     void showList(String title, List<Wp> list) { inSub=true;
@@ -1047,7 +1086,7 @@ public class MainActivity extends Activity {
 
     // ---------- wallpaper detail ----------
     void showWallpaper(Wp w) { inSub=true;
-        enter("wp:" + w.name, () -> showWallpaper(w));
+        enter("wp:" + w.id, () -> showWallpaper(w));
         Th t = th();
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
@@ -1127,7 +1166,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT < 29
                 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            pendingDownloadId = w.id;
+            pendingDownload = w;
             requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 43);
             return;
         }
@@ -1231,7 +1270,9 @@ public class MainActivity extends Activity {
                 for (Wp w : allWps()) if (isFav(w)) fav.add(w);
                 if (fav.isEmpty()) { toast("Like some wallpapers first ❤️"); return; }
                 int idx = (p.getInt("rotateIdx", 0) + 1) % fav.size();
-                p.edit().putInt("rotateIdx", idx).apply(); updateRotateNext();
+                p.edit().putInt("rotateIdx", idx)
+                    .putLong("rotateNextAt", System.currentTimeMillis() + 6L*60*60*1000).apply();
+                updateRotateNext(); Receivers.scheduleRotate(this, true);
                 setWallpaper(fav.get(idx), WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK, "Home + Lock");
             });
             c.addView(rotate);
@@ -1248,7 +1289,21 @@ public class MainActivity extends Activity {
         LinearLayout avatarWrap = row(); avatarWrap.setGravity(Gravity.CENTER);
         if (!photoUri.isEmpty()) {
             ImageView avatar = new ImageView(this);
-            try { avatar.setImageURI(Uri.parse(photoUri)); } catch (Exception ignored) {}
+            try {
+                // Sampled decode: a full camera photo can lag / run out of memory.
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                try (java.io.InputStream in = getContentResolver().openInputStream(Uri.parse(photoUri))) {
+                    android.graphics.BitmapFactory.decodeStream(in, null, o);
+                }
+                o.inSampleSize = 1;
+                while (o.outWidth / o.inSampleSize > 512 || o.outHeight / o.inSampleSize > 512)
+                    o.inSampleSize *= 2;
+                o.inJustDecodeBounds = false;
+                try (java.io.InputStream in = getContentResolver().openInputStream(Uri.parse(photoUri))) {
+                    avatar.setImageBitmap(android.graphics.BitmapFactory.decodeStream(in, null, o));
+                }
+            } catch (Exception ignored) {}
             avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
             avatar.setContentDescription("Profile photo");
             avatar.setLayoutParams(new LinearLayout.LayoutParams(dp(86), dp(86)));
@@ -1312,6 +1367,10 @@ public class MainActivity extends Activity {
         Button photo = btn("🖼️ Choose Profile Photo (Gallery)", t.card, t.text, 13);
         final AlertDialog[] holder = new AlertDialog[1];
         photo.setOnClickListener(v -> {
+            // Save typed name/about first: picking a photo dismisses this
+            // dialog and must not lose what was typed.
+            p.edit().putString("profileName", nameE.getText().toString().trim())
+                .putString("profileAbout", aboutE.getText().toString().trim()).apply();
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.setType("image/*"); i.addCategory(Intent.CATEGORY_OPENABLE);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -1387,9 +1446,17 @@ public class MainActivity extends Activity {
         dlg.show();
         if (dlg.getWindow() != null) {
             int w = (int)(getResources().getDisplayMetrics().widthPixels * 0.92);
-            int h = (int)(getResources().getDisplayMetrics().heightPixels * 0.86);
             dlg.getWindow().setLayout(w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+        // Long text (privacy / changelog) must scroll inside the dialog,
+        // never push the buttons off the screen.
+        final int cap = (int)(getResources().getDisplayMetrics().heightPixels * 0.55);
+        sv.post(() -> {
+            if (sv.getHeight() > cap) {
+                sv.setLayoutParams(new LinearLayout.LayoutParams(-1, cap));
+                sv.requestLayout();
+            }
+        });
         return dlg;
     }
     String fmtSize(long bytes) {
@@ -1409,10 +1476,21 @@ public class MainActivity extends Activity {
     }
     void setToggle(String key, boolean on) {
         p.edit().putBoolean(key, on).apply();
-        if (key.equals("chargingFx") && on && Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                   != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 42);
+        if (key.equals("chargingFx")) {
+            if (on && Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                       != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 42);
+            }
+            // Immediate feedback: show now if already plugged in; turning
+            // OFF must remove the ongoing notification at once.
+            if (on) new Receivers.Charging().onReceive(this,
+                new Intent(Intent.ACTION_POWER_CONNECTED));
+            else {
+                android.app.NotificationManager nm = (android.app.NotificationManager)
+                    getSystemService(NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(7001);
+            }
         }
         if (key.equals("multiWp")) {
             updateRotateNext(); Receivers.scheduleRotate(this);
@@ -1725,7 +1803,7 @@ public class MainActivity extends Activity {
             logoBox.addView(badge, badgeLp);
             logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(62), dp(62)));
             r.addView(logoBox);
-            LinearLayout mid = col(t.card);
+            LinearLayout mid = col(Color.TRANSPARENT);
             LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(0, -2, 1);
             midLp.setMarginStart(dp(10)); mid.setLayoutParams(midLp);
             mid.addView(tv(a[1], 14, t.text, true, Gravity.START));
@@ -1745,7 +1823,14 @@ public class MainActivity extends Activity {
         }
     }
     void checkUpdate(boolean manual) {
+        // Auto check at most every 15 minutes (resume must not spam network).
+        if (!manual) {
+            long now = System.currentTimeMillis();
+            if (now - lastAutoUpdateCheck < 15L * 60 * 1000) return;
+            lastAutoUpdateCheck = now;
+        }
         UpdateChecker.check(this, (status, message, version, changelog, url) -> {
+            if (isFinishing() || isDestroyed()) return;
             if (status.equals("update")) {
                 if (updateDialogShowing) return;
                 if (!manual && version.equals(updateShownVersion)) return;
