@@ -37,8 +37,7 @@ public class UpdateChecker {
                 c.setConnectTimeout(8000);c.setReadTimeout(8000);
                 c.setRequestProperty("Accept","application/vnd.github+json");
                 int code=c.getResponseCode();
-                if(code==403){h.post(()->cb.onResult("error","Update check limit reached. Try again later.","","",""));return;}
-                if(code!=200){h.post(()->cb.onResult("error","Could not check update (no internet?).","","",""));return;}
+                if(code!=200){fallback(act,h,cb);return;}
                 StringBuilder sb=new StringBuilder();
                 try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8))){
                     String line;while((line=r.readLine())!=null)sb.append(line);
@@ -59,12 +58,43 @@ public class UpdateChecker {
                     if(a.optString("name").equals("MyTheme.apk"))
                         url=a.optString("browser_download_url");
                 }
+                if(url.isEmpty()&&assets!=null)for(int i=0;i<assets.length();i++){
+                    JSONObject a=assets.getJSONObject(i);
+                    if(a.optString("name").toLowerCase().endsWith(".apk"))
+                        url=a.optString("browser_download_url");
+                }
+                if(url.isEmpty())
+                    url="https://github.com/Mashrafe0274/MyTheme/releases/download/v"+tag+"/MyTheme.apk";
                 final String u=url;
                 h.post(()->cb.onResult("update","",tag,changelog,u));
             }catch(Exception e){
-                h.post(()->cb.onResult("error","Could not check update (no internet?).","","",""));
+                fallback(act,h,cb);
             }
         }).start();
+    }
+    /** Fallback when the GitHub API is rate-limited/unreachable: follow the
+     *  releases/latest redirect to learn the newest tag. */
+    static void fallback(Activity act,Handler h,Callback cb){
+        try{
+            HttpURLConnection c=(HttpURLConnection)new URL(
+                "https://github.com/Mashrafe0274/MyTheme/releases/latest").openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(8000);c.setReadTimeout(8000);
+            String loc=c.getHeaderField("Location");
+            if(loc==null)throw new Exception("no redirect");
+            Matcher m=Pattern.compile("/tag/v?([0-9][0-9.]*)").matcher(loc);
+            if(!m.find())throw new Exception("no tag");
+            String tag=m.group(1);
+            String current=act.getPackageManager().getPackageInfo(act.getPackageName(),0).versionName;
+            if(cmp(tag,current)<=0){
+                h.post(()->cb.onResult("latest","You have the latest version ("+current+").","","",""));
+                return;
+            }
+            String url="https://github.com/Mashrafe0274/MyTheme/releases/download/v"+tag+"/MyTheme.apk";
+            h.post(()->cb.onResult("update","",tag,"New version is ready.",url));
+        }catch(Exception e){
+            h.post(()->cb.onResult("error","Could not check update (no internet?).","","",""));
+        }
     }
     static int cmp(String a,String b){
         String[] x=a.split("\\."),y=b.split("\\.");
@@ -106,7 +136,12 @@ public class UpdateChecker {
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);
                 h.post(()->act.startActivity(i));
             }catch(Exception e){
-                h.post(()->msg.show("Download failed. Check internet and try again."));
+                h.post(()->{
+                    msg.show("Direct download failed — opening browser download");
+                    try{act.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
+                    catch(Exception ignored){msg.show("Download failed. Check internet and try again.");}
+                });
             }
         }).start();
     }

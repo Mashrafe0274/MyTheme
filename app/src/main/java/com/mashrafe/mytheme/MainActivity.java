@@ -51,7 +51,7 @@ import java.util.Set;
 
 /** My Theme — wallpapers, themes, fonts. Original design; screenshots were idea only. */
 public class MainActivity extends Activity {
-    static final String VERSION = "1.4";
+    static final String VERSION = "1.5";
     SharedPreferences p;
     FrameLayout root;
     LinearLayout page;
@@ -70,63 +70,14 @@ public class MainActivity extends Activity {
     boolean splashDone = false;
 
     // ---------- data ----------
-    static class Wp { String name, cat; int c1, c2, c3, pat; Wp(String n,String c,int a,int b,int d,int pt){name=n;cat=c;c1=a;c2=b;c3=d;pat=pt;} }
+    static class Wp { String id, name, cat; int c1, c2, c3, pat;
+        Wp(String id,String n,String c,int a,int b,int d,int pt){this.id=id;name=n;cat=c;c1=a;c2=b;c3=d;pat=pt;} }
     static final List<Wp> WPS = new ArrayList<>();
     static {
-        Object[][] d = {
-            {"Emerald Dawn","Nature",0xFF04231A,0xFF0B5C43,0xFFF5C542,6},
-            {"Golden Valley","Nature",0xFF123524,0xFF7FB069,0xFFFFD166,3},
-            {"Mountain Mist","Nature",0xFF1B263B,0xFF415A77,0xFFE0E1DD,3},
-            {"Forest Light","Plants",0xFF081C15,0xFF2D6A4F,0xFFB7E4C7,1},
-            {"Rose Garden","Plants",0xFF3D0C2E,0xFF9D4EDD,0xFFFFC8DD,1},
-            {"Ocean Breeze","Sky",0xFF023E8A,0xFF0096C7,0xFFADE8F4,2},
-            {"Sunset Sky","Sky",0xFF370617,0xFFDC2F02,0xFFFFBA08,6},
-            {"Starry Night","Sky",0xFF03071E,0xFF14213D,0xFFFCA311,4},
-            {"Rainbow Road","Abstract",0xFF10002B,0xFF5A189A,0xFFFF8500,5},
-            {"Neon Waves","Abstract",0xFF0D0221,0xFF261447,0xFF00F5D4,2},
-            {"Psychedelic Smoke","Abstract",0xFF1A1A2E,0xFF533483,0xFFE94560,1},
-            {"Golden Geometry","Minimalist",0xFF111111,0xFF2B2B2B,0xFFD4AF37,7},
-            {"Calm Grey","Minimalist",0xFF343A40,0xFF6C757D,0xFFF8F9FA,5},
-            {"Pure White","Minimalist",0xFFE9ECEF,0xFFCED4DA,0xFF495057,1},
-            {"Business Navy","Business",0xFF0A1128,0xFF1C3D5A,0xFFD4AF37,7},
-            {"Office Blue","Business",0xFF102A43,0xFF243B53,0xFF9FB3C8,5},
-            {"City Lights","Photograph",0xFF0B132B,0xFF1C2541,0xFFF4D35E,4},
-            {"Lake Mirror","Photograph",0xFF264653,0xFF2A9D8F,0xFFE9C46A,2},
-            {"Desert Dune","Photograph",0xFF7F5539,0xFFB08968,0xFFEDE0D4,2},
-            {"Snow Peak","Photograph",0xFF33415C,0xFF7D8597,0xFFFFFFFF,3},
-            {"Cute Pastel","Cartoon",0xFFFFAFCC,0xFFFFC8DD,0xFFA2D2FF,1},
-            {"Magic Forest","Cartoon",0xFF1B4332,0xFF40916C,0xFFFFD60A,4},
-            {"Anime Sky","Anime",0xFF5E60CE,0xFF64DFDF,0xFFFFCFE2,6},
-            {"Anime Night","Anime",0xFF22223B,0xFF4A4E69,0xFFF2E9E4,4},
-            {"Cat Silhouette","Animals",0xFF2B2D42,0xFF8D99AE,0xFFEDF2F4,6},
-            {"Bird Flight","Animals",0xFF0077B6,0xFF90E0EF,0xFFFFFFFF,2},
-            {"Bangladesh Green","Travel",0xFF006A4E,0xFF00A651,0xFFF42A41,6},
-            {"River Delta","Travel",0xFF054A29,0xFF2E933C,0xFFB7E4C7,2},
-            {"Russia Domes","Travel",0xFF7FB3D5,0xFFD6EAF8,0xFFC0392B,3},
-            {"Vietnam Pagoda","Travel",0xFFB7E4C7,0xFFFEF9E7,0xFFE67E22,6},
-            {"Japan Sakura","Travel",0xFFFFC8DD,0xFFFFE5EC,0xFFC9184A,1},
-            {"Mecha Knight","OS",0xFF0D1B2A,0xFF1B263B,0xFFB6FF00,7},
-            {"Circuit Board","OS",0xFF02140C,0xFF065F46,0xFF34D399,7},
-            {"Hot Air Balloon","Sky",0xFF48CAE4,0xFFADE8F4,0xFFFF8500,6},
-            {"Magic Wonderland","Cartoon",0xFF386641,0xFF6A994E,0xFFBC4749,1},
-            {"Virtual Disco","Abstract",0xFF000000,0xFF0F4C5C,0xFF00F5D4,7},
-        };
-        for (Object[] r : d) WPS.add(new Wp((String)r[0],(String)r[1],(Integer)r[2],(Integer)r[3],(Integer)r[4],(Integer)r[5]));
+        for (Object[] r : Content.WALLPAPERS)
+            WPS.add(new Wp((String)r[0],(String)r[1],(String)r[2],(Integer)r[3],(Integer)r[4],(Integer)r[5],(Integer)r[6]));
     }
-    static final String[][] THEMES = {
-        {"Emerald Gold","#04231A","#0B3D2E","#D4AF37"},{"Ocean Blue","#041E42","#0A355E","#38BDF8"},
-        {"Royal Purple","#1E0A3C","#32115E","#C084FC"},{"Sunset Orange","#2B0A04","#4A1808","#FB923C"},
-        {"Rose Pink","#2E0A1E","#4A1230","#F472B6"},{"Midnight Black","#050505","#171717","#F5C542"},
-        {"Forest Green","#061A0E","#0E2E1B","#4ADE80"},{"Sky Light","#E8F4FC","#FFFFFF","#0284C7"},
-        {"Sand Light","#FBF3E4","#FFFFFF","#B45309"},{"Mint Light","#E6F7F0","#FFFFFF","#059669"},
-        {"Lavender Light","#F1EAFC","#FFFFFF","#7C3AED"},{"Charcoal","#14181D","#1F262E","#FACC15"},
-    };
-    static final String[][] FONTS = {
-        {"Default","sans-serif"},{"Sans Bold","sans-serif"},{"Serif","serif"},
-        {"Monospace","monospace"},{"Sans Light","sans-serif-light"},
-        {"Condensed","sans-serif-condensed"},{"Medium","sans-serif-medium"},
-        {"Cursive","cursive"},{"Serif Italic","serif"},{"Casual","casual"},
-    };
+    static String slug(String n){ return n.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+","-").replaceAll("^-|-$",""); }
 
     // ---------- theme ----------
     static class Th { int bg, card, text, sub, accent, accentText, line; }
@@ -135,7 +86,7 @@ public class MainActivity extends Activity {
         String mode = p.getString("mode", "Dark");
         boolean light = mode.equals("Light") || (mode.equals("System") &&
             (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES);
-        java.util.List<String[]> _th=allThemes(); String[] theme=_th.get(Math.min(p.getInt("themeIdx",0),_th.size()-1));
+        String[] theme = selectedTheme();
         if (light) {
             t.bg = Color.parseColor("#F4F6F5"); t.card = Color.WHITE; t.text = Color.parseColor("#12211A");
             t.sub = Color.parseColor("#5B6B62"); t.line = Color.parseColor("#DDE5E0");
@@ -143,22 +94,38 @@ public class MainActivity extends Activity {
             t.bg = Color.parseColor("#17352A"); t.card = Color.parseColor("#1F4636"); t.text = Color.WHITE;
             t.sub = Color.parseColor("#B9D6C8"); t.line = Color.parseColor("#2C5A46");
         } else {
-            t.bg = Color.parseColor(theme[1]); t.card = Color.parseColor(theme[2]); t.text = Color.WHITE;
+            t.bg = Color.parseColor(theme[2]); t.card = Color.parseColor(theme[3]); t.text = Color.WHITE;
             t.sub = Color.parseColor("#B9C8C0"); t.line = Color.parseColor("#2A4A3C");
         }
-        t.accent = Color.parseColor(theme[3]);
+        t.accent = Color.parseColor(theme[4]);
         t.accentText = Color.parseColor("#111111");
         return t;
     }
-    Typeface font() {
-        java.util.List<String[]> _fo=allFonts(); String[] f=_fo.get(Math.min(p.getInt("fontIdx",0),_fo.size()-1));
-        int style = f[0].contains("Bold") ? Typeface.BOLD : f[0].contains("Italic") ? Typeface.ITALIC : Typeface.NORMAL;
-        try { return Typeface.create(f[1], style); } catch (Exception e) { return Typeface.DEFAULT; }
+    String[] selectedTheme() {
+        String id = p.getString("themeId", "");
+        for (String[] t : allThemes()) if (t[0].equals(id)) return t;
+        return allThemes().get(0);
     }
+    String[] selectedFont() {
+        String id = p.getString("fontId", "");
+        for (String[] f : allFonts()) if (f[0].equals(id)) return f;
+        return allFonts().get(0);
+    }
+    static Typeface typefaceOf(String[] f) {
+        int weight = 400, style = 0;
+        try { weight = Integer.parseInt(f[3]); style = Integer.parseInt(f[4]); } catch (Exception ignored) {}
+        try {
+            Typeface base = Typeface.create(f[2], style);
+            if (Build.VERSION.SDK_INT >= 28)
+                return Typeface.create(base, weight, style == 2 || style == 3);
+            return base;
+        } catch (Exception e) { return Typeface.DEFAULT; }
+    }
+    Typeface font() { return typefaceOf(selectedFont()); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        p = getSharedPreferences("mytheme", MODE_PRIVATE); loadCatalogCache();
+        p = getSharedPreferences("mytheme", MODE_PRIVATE); loadCatalogCache(); migrateIds(); armToggles();
         root = new FrameLayout(this);
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 33) {
@@ -172,6 +139,30 @@ public class MainActivity extends Activity {
         if (splashDone && p.getBoolean("autoUpdate", true)) checkUpdate(false);
     }
 
+    /** Old versions stored favourites/downloads by name and theme/font by index.
+     *  Convert once to stable IDs so catalog changes never break selections. */
+    void migrateIds() {
+        if (p.getBoolean("idsMigrated", false)) return;
+        java.util.Map<String,String> byName = new java.util.HashMap<>();
+        for (Wp w : allWps()) byName.put(w.name, w.id);
+        for (String key : new String[]{"favs","downloads"}) {
+            Set<String> old = p.getStringSet(key, new HashSet<>()), neo = new HashSet<>();
+            for (String v : old) neo.add(byName.containsKey(v) ? byName.get(v) : v);
+            p.edit().putStringSet(key, neo).apply();
+        }
+        if (!p.contains("themeId")) {
+            java.util.List<String[]> th = allThemes();
+            int i = Math.min(Math.max(p.getInt("themeIdx",0),0), th.size()-1);
+            p.edit().putString("themeId", th.get(i)[0]).apply();
+        }
+        if (!p.contains("fontId")) {
+            java.util.List<String[]> fo = allFonts();
+            int i = Math.min(Math.max(p.getInt("fontIdx",0),0), fo.size()-1);
+            p.edit().putString("fontId", fo.get(i)[0]).apply();
+        }
+        p.edit().putBoolean("idsMigrated", true).apply();
+    }
+    void armToggles() { Receivers.scheduleRotate(this); }
     void showSplash() {
         Th t = th();
         LinearLayout l = col(t.bg); premiumBg(l,t); l.setGravity(Gravity.CENTER);
@@ -220,7 +211,7 @@ public class MainActivity extends Activity {
     FrameLayout heroCard(Th t,Wp w,String eyebrow,String title,String sub,int height){
         FrameLayout f=new FrameLayout(this);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(height)); lp.setMargins(dp(12),dp(8),dp(12),dp(10)); f.setLayoutParams(lp);
-        ImageView iv=new ImageView(this); iv.setImageBitmap(art(w,dp(380),dp(height))); iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ImageView iv=new ImageView(this); iv.setImageBitmap(art(w,760,Math.max(200,dp(height)*2))); iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
         f.addView(iv,new FrameLayout.LayoutParams(-1,-1));
         View shade=new View(this); shade.setBackground(grad(new int[]{0x18000000,0x33000000,0xD9000000},22,1,alpha(Color.WHITE,55)));
         f.addView(shade,new FrameLayout.LayoutParams(-1,-1));
@@ -257,74 +248,35 @@ public class MainActivity extends Activity {
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
     Set<String> favs() { return new HashSet<>(p.getStringSet("favs", new HashSet<>())); }
     Set<String> downloads() { return new HashSet<>(p.getStringSet("downloads", new HashSet<>())); }
-    boolean isFav(String n) { return favs().contains(n); }
-    void toggleFav(String n) {
-        Set<String> s = favs(); if (s.contains(n)) s.remove(n); else s.add(n);
-        p.edit().putStringSet("favs", s).apply();
+    boolean isFav(Wp w) { return favs().contains(w.id); }
+    void toggleFav(Wp w) {
+        Set<String> s = favs(); if (s.contains(w.id)) s.remove(w.id); else s.add(w.id);
+        p.edit().putStringSet("favs", s).apply(); updateRotateNext();
+    }
+    /** Keep the next rotation wallpaper ready for the background receiver. */
+    void updateRotateNext() {
+        List<Wp> fav = new ArrayList<>();
+        for (Wp w : allWps()) if (isFav(w)) fav.add(w);
+        if (fav.isEmpty()) { p.edit().remove("rotateNext").apply(); return; }
+        int idx = Math.abs(p.getInt("rotateIdx", 0)) % fav.size();
+        Wp w = fav.get(idx);
+        p.edit().putString("rotateNext", w.id + "|" + w.c1 + "|" + w.c2 + "|" + w.c3 + "|" + w.pat).apply();
     }
 
-    // ---------- wallpaper art ----------
+    // ---------- wallpaper art (cached thumbnails) ----------
+    static final android.util.LruCache<String,Bitmap> ART_CACHE =
+        new android.util.LruCache<String,Bitmap>((int)(Runtime.getRuntime().maxMemory()/1024/8)) {
+            @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount()/1024; }
+        };
     Bitmap art(Wp w, int width, int height) {
-        Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bmp); Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
-        pt.setShader(new LinearGradient(0, 0, width, height, new int[]{w.c1, w.c2, w.c1}, null, Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, width, height, pt); pt.setShader(null);
-        Random rnd = new Random(w.name.hashCode());
-        pt.setColor(w.c3);
-        switch (w.pat) {
-            case 1: // circles
-                for (int i = 0; i < 26; i++) { pt.setAlpha(40 + rnd.nextInt(120));
-                    c.drawCircle(rnd.nextInt(width), rnd.nextInt(height), 8 + rnd.nextInt(width/5), pt); }
-                break;
-            case 2: // waves
-                for (int k = 0; k < 5; k++) { pt.setAlpha(60 + k * 30); Path path = new Path();
-                    float y0 = height * (0.45f + k * 0.12f); path.moveTo(0, y0);
-                    for (int x = 0; x <= width; x += width/8) path.quadTo(x + width/16f, y0 - height/14f, x + width/8f, y0);
-                    path.lineTo(width, height); path.lineTo(0, height); path.close(); c.drawPath(path, pt); }
-                break;
-            case 3: // mountains
-                for (int k = 0; k < 3; k++) { pt.setAlpha(90 + k * 60); Path path = new Path();
-                    float base = height * (0.62f + k * 0.13f); path.moveTo(0, base);
-                    for (int i = 0; i <= 4; i++) { path.lineTo(width * i / 4f + width/8f, base - height * (0.22f - k*0.04f) * (0.6f + rnd.nextFloat()*0.7f));
-                        path.lineTo(width * (i+1) / 4f, base); }
-                    path.lineTo(width, height); path.lineTo(0, height); path.close(); c.drawPath(path, pt); }
-                pt.setAlpha(230); c.drawCircle(width*0.78f, height*0.18f, width*0.09f, pt);
-                break;
-            case 4: // stars
-                for (int i = 0; i < 140; i++) { pt.setAlpha(90 + rnd.nextInt(165));
-                    c.drawCircle(rnd.nextInt(width), rnd.nextInt(height), 1 + rnd.nextInt(3), pt); }
-                pt.setAlpha(240); c.drawCircle(width*0.76f, height*0.2f, width*0.1f, pt);
-                pt.setColor(w.c1); c.drawCircle(width*0.72f, height*0.17f, width*0.09f, pt);
-                break;
-            case 5: // stripes
-                pt.setAlpha(70);
-                for (int i = -4; i < 12; i++) { Path path = new Path();
-                    path.moveTo(i * width/6f, height); path.lineTo(i * width/6f + width/3f, 0);
-                    path.lineTo(i * width/6f + width/3f + width/12f, 0); path.lineTo(i * width/6f + width/12f, height);
-                    path.close(); c.drawPath(path, pt); }
-                break;
-            case 6: // sun / horizon
-                pt.setAlpha(235); c.drawCircle(width/2f, height*0.42f, width*0.2f, pt);
-                pt.setAlpha(90); c.drawCircle(width/2f, height*0.42f, width*0.3f, pt);
-                pt.setColor(w.c1); pt.setAlpha(200);
-                Path hill = new Path(); hill.moveTo(0, height*0.72f);
-                hill.quadTo(width*0.3f, height*0.58f, width*0.55f, height*0.72f);
-                hill.quadTo(width*0.8f, height*0.84f, width, height*0.7f);
-                hill.lineTo(width, height); hill.lineTo(0, height); hill.close(); c.drawPath(hill, pt);
-                break;
-            default: // grid / circuit
-                pt.setAlpha(110); pt.setStrokeWidth(Math.max(2, width/180f)); pt.setStyle(Paint.Style.STROKE);
-                for (int i = 1; i < 8; i++) { c.drawLine(width*i/8f, 0, width*i/8f, height, pt);
-                    c.drawLine(0, height*i/8f, width, height*i/8f, pt); }
-                pt.setStyle(Paint.Style.FILL); pt.setAlpha(220);
-                for (int i = 0; i < 18; i++) c.drawCircle(rnd.nextInt(width), rnd.nextInt(height), width/60f, pt);
-        }
-        pt.setAlpha(255);
-        return bmp;
+        String key = w.id + "@" + width + "x" + height;
+        Bitmap b = ART_CACHE.get(key);
+        if (b == null) { b = Art.render(w.id, w.c1, w.c2, w.c3, w.pat, width, height); ART_CACHE.put(key, b); }
+        return b;
     }
     ImageView thumb(Wp w, int wdp, int hdp) {
         ImageView iv = new ImageView(this);
-        iv.setImageBitmap(art(w, dp(wdp), dp(hdp)));
+        iv.setImageBitmap(art(w, 240, 380));
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP); roundClip(iv,17); iv.setElevation(dp(5));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(wdp), dp(hdp));
         lp.setMargins(dp(4), dp(4), dp(4), dp(4)); iv.setLayoutParams(lp);
@@ -337,53 +289,86 @@ public class MainActivity extends Activity {
     List<Wp> remoteWps = new ArrayList<>();
     List<String[]> remoteThemes = new ArrayList<>(), remoteFonts = new ArrayList<>();
     List<Wp> allWps() { List<Wp> l = new ArrayList<>(WPS); l.addAll(remoteWps); return l; }
-    List<String[]> allThemes() { List<String[]> l = new ArrayList<>(); for (String[] s : THEMES) l.add(s); l.addAll(remoteThemes); return l; }
-    List<String[]> allFonts() { List<String[]> l = new ArrayList<>(); for (String[] s : FONTS) l.add(s); l.addAll(remoteFonts); return l; }
+    List<String[]> allThemes() { List<String[]> l = new ArrayList<>(); for (String[] x : Content.THEMES) l.add(x); l.addAll(remoteThemes); return l; }
+    List<String[]> allFonts() { List<String[]> l = new ArrayList<>(); for (String[] x : Content.FONTS) l.add(x); l.addAll(remoteFonts); return l; }
     void loadCatalogCache() {
         String s = p.getString("catalog", "");
         if (!s.isEmpty()) parseCatalog(s);
     }
-    void parseCatalog(String s) {
+    static int safeColor(String v, int fallback) {
+        try { return Color.parseColor(v); } catch (Exception e) { return fallback; }
+    }
+    /** Parse into temp lists first: a broken/partial catalog never wipes the
+     *  good one, duplicates (by ID, incl. bundled) and junk entries are dropped. */
+    boolean parseCatalog(String s) {
         try {
             org.json.JSONObject o = new org.json.JSONObject(s);
-            remoteWps.clear(); remoteThemes.clear(); remoteFonts.clear();
+            List<Wp> nw = new ArrayList<>();
+            List<String[]> nt = new ArrayList<>(), nf = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            for (Wp w : WPS) seen.add(w.id);
             org.json.JSONArray wa = o.optJSONArray("wallpapers");
-            if (wa != null) for (int i = 0; i < wa.length(); i++) {
-                org.json.JSONObject w = wa.getJSONObject(i);
-                remoteWps.add(new Wp(w.optString("name","Wallpaper"), w.optString("cat","Nature"),
-                    Color.parseColor(w.optString("c1","#04231A")), Color.parseColor(w.optString("c2","#0B5C43")),
-                    Color.parseColor(w.optString("c3","#F5C542")), w.optInt("pat", 6)));
+            if (wa != null) for (int i = 0; i < wa.length() && nw.size() < 500; i++) {
+                org.json.JSONObject w = wa.optJSONObject(i); if (w == null) continue;
+                String name = w.optString("name","").trim(); if (name.isEmpty()) continue;
+                String id = w.optString("id","").trim(); if (id.isEmpty()) id = "cat-" + slug(name);
+                if (!seen.add(id)) continue;
+                int pat = Math.max(1, Math.min(7, w.optInt("pat", 6)));
+                nw.add(new Wp(id, name, w.optString("cat","Nature"),
+                    safeColor(w.optString("c1",""), 0xFF04231A), safeColor(w.optString("c2",""), 0xFF0B5C43),
+                    safeColor(w.optString("c3",""), 0xFFF5C542), pat));
             }
+            Set<String> seenT = new HashSet<>(); for (String[] x : Content.THEMES) seenT.add(x[0]);
             org.json.JSONArray ta = o.optJSONArray("themes");
-            if (ta != null) for (int i = 0; i < ta.length(); i++) {
-                org.json.JSONObject w = ta.getJSONObject(i);
-                remoteThemes.add(new String[]{w.optString("name","Theme"), w.optString("bg","#04231A"),
-                    w.optString("card","#0B3D2E"), w.optString("accent","#D4AF37")});
+            if (ta != null) for (int i = 0; i < ta.length() && nt.size() < 200; i++) {
+                org.json.JSONObject w = ta.optJSONObject(i); if (w == null) continue;
+                String name = w.optString("name","").trim(); if (name.isEmpty()) continue;
+                String id = w.optString("id","").trim(); if (id.isEmpty()) id = "cat-" + slug(name);
+                if (!seenT.add(id)) continue;
+                nt.add(new String[]{id, name,
+                    String.format("#%06X", safeColor(w.optString("bg",""),0xFF04231A)&0xFFFFFF),
+                    String.format("#%06X", safeColor(w.optString("card",""),0xFF0B3D2E)&0xFFFFFF),
+                    String.format("#%06X", safeColor(w.optString("accent",""),0xFFD4AF37)&0xFFFFFF)});
             }
+            Set<String> seenF = new HashSet<>(); for (String[] x : Content.FONTS) seenF.add(x[0]);
             org.json.JSONArray fa = o.optJSONArray("fonts");
-            if (fa != null) for (int i = 0; i < fa.length(); i++) {
-                org.json.JSONObject w = fa.getJSONObject(i);
-                remoteFonts.add(new String[]{w.optString("name","Font"), w.optString("family","sans-serif")});
+            if (fa != null) for (int i = 0; i < fa.length() && nf.size() < 200; i++) {
+                org.json.JSONObject w = fa.optJSONObject(i); if (w == null) continue;
+                String name = w.optString("name","").trim(); if (name.isEmpty()) continue;
+                String id = w.optString("id","").trim(); if (id.isEmpty()) id = "cat-" + slug(name);
+                if (!seenF.add(id)) continue;
+                int weight = Math.max(100, Math.min(900, w.optInt("weight", 400)));
+                int style = Math.max(0, Math.min(3, w.optInt("style", 0)));
+                nf.add(new String[]{id, name, w.optString("family","sans-serif"),
+                    String.valueOf(weight), String.valueOf(style)});
             }
-        } catch (Exception ignored) {}
+            remoteWps = nw; remoteThemes = nt; remoteFonts = nf;
+            return true;
+        } catch (Exception e) { return false; }
     }
     void fetchCatalog(boolean manual) {
         new Thread(() -> {
             try {
                 java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(CATALOG_URL).openConnection();
                 c.setConnectTimeout(8000); c.setReadTimeout(8000);
-                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), "UTF-8"));
-                StringBuilder sb = new StringBuilder(); String line;
-                while ((line = r.readLine()) != null) sb.append(line);
+                c.setRequestProperty("User-Agent", "MyTheme/" + VERSION);
+                if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
+                StringBuilder sb = new StringBuilder();
+                try (java.io.BufferedReader r = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                    String line; while ((line = r.readLine()) != null) {
+                        sb.append(line);
+                        if (sb.length() > 2_000_000) throw new Exception("catalog too large");
+                    }
+                }
                 String body = sb.toString();
                 runOnUiThread(() -> {
-                    int before = remoteWps.size() + remoteThemes.size() + remoteFonts.size();
-                    parseCatalog(body);
-                    p.edit().putString("catalog", body).apply();
-                    int after = remoteWps.size() + remoteThemes.size() + remoteFonts.size();
-                    if (manual) toast(after > 0 ? "Catalog updated: " + remoteWps.size() + " wallpapers, "
-                        + remoteThemes.size() + " themes, " + remoteFonts.size() + " fonts" : "Catalog checked — no new items");
-                    if (splashDone && curKey != null && curKey.startsWith("tab:")) show(tab);
+                    if (parseCatalog(body)) {
+                        p.edit().putString("catalog", body).apply();
+                        if (manual) toast("Catalog updated: +" + remoteWps.size() + " wallpapers, +"
+                            + remoteThemes.size() + " themes, +" + remoteFonts.size() + " fonts");
+                        if (splashDone && curKey != null && curKey.startsWith("tab:")) show(tab);
+                    } else if (manual) toast("Catalog data was invalid — keeping saved catalog");
                 });
             } catch (Exception e) {
                 if (manual) runOnUiThread(() -> toast("Offline — showing saved catalog"));
@@ -447,19 +432,36 @@ public class MainActivity extends Activity {
             public void onTextChanged(CharSequence s,int a,int b,int c){}
             public void afterTextChanged(Editable s) {
                 String q = s.toString();
-                if (!q.equals(query)) { query = q; show(tab); }
+                if (!q.equals(query)) { query = q; refreshResults(); }
             }
         });
         return e;
+    }
+    LinearLayout resultsBox = null;
+    /** Re-render only the list under the search box, so typing never loses
+     *  focus or closes the keyboard. */
+    void refreshResults() {
+        if (resultsBox == null) { show(tab); return; }
+        Th t = th();
+        LinearLayout saved = page;
+        page = resultsBox; resultsBox.removeAllViews();
+        if (tab.equals("category")) renderCategories(t);
+        else renderHomeContent(t);
+        page = saved;
     }
     boolean match(String s) { return query.trim().isEmpty() ||
         s.toLowerCase(Locale.ROOT).contains(query.trim().toLowerCase(Locale.ROOT)); }
 
     void wallpaperGrid(Th t, List<Wp> list) {
         if (list.isEmpty()) { page.addView(tv("Nothing found. Try another search.", 14, t.sub, false, Gravity.CENTER)); return; }
+        LinearLayout box = col(Color.TRANSPARENT); page.addView(box);
+        gridChunk(t, list, 0, box);
+    }
+    void gridChunk(Th t, List<Wp> list, int start, LinearLayout box) {
+        int end = Math.min(list.size(), start + 30);
         LinearLayout r = null;
-        for (int i = 0; i < list.size(); i++) {
-            if (i % 3 == 0) { r = row(); r.setGravity(Gravity.CENTER); page.addView(r); }
+        for (int i = start; i < end; i++) {
+            if ((i - start) % 3 == 0) { r = row(); r.setGravity(Gravity.CENTER); box.addView(r); }
             Wp w = list.get(i);
             LinearLayout cell = col(Color.TRANSPARENT); cell.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.setBackground(grad(new int[]{alpha(mix(t.card,Color.WHITE,.10f),238),alpha(t.card,228)},19,1,alpha(t.accent,58)));
@@ -470,8 +472,15 @@ public class MainActivity extends Activity {
             n.setMaxLines(1); n.setEllipsize(android.text.TextUtils.TruncateAt.END);
             n.setLayoutParams(new LinearLayout.LayoutParams(dp(108), -2));
             cell.addView(n);
-            cell.addView(chip(isFav(w.name) ? "❤️ FREE" : "✦ FREE", alpha(t.accent,210), t.accentText, 9));
+            cell.addView(chip(isFav(w) ? "❤️ FREE" : "✦ FREE", alpha(t.accent,210), t.accentText, 9));
             r.addView(cell);
+        }
+        if (end < list.size()) {
+            Button more = btn("Load More (" + (list.size()-end) + " left)", t.accent, t.accentText, 13);
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1,-2);
+            mlp.setMargins(dp(12),dp(8),dp(12),dp(8)); more.setLayoutParams(mlp);
+            more.setOnClickListener(v -> { box.removeView(more); gridChunk(t, list, end, box); });
+            box.addView(more);
         }
     }
     List<Wp> filtered(String cat) {
@@ -482,7 +491,6 @@ public class MainActivity extends Activity {
 
     void pageHome(Th t) {
         page.addView(searchBox(t, "🔍 Search wallpaper, theme, font"));
-        // tabs
         HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs = row(); tabs.setPadding(dp(10), dp(4), dp(10), dp(4));
         for (String s : new String[]{"Recommended","Themes","Fonts","Wallpapers"}) {
@@ -493,11 +501,18 @@ public class MainActivity extends Activity {
             tabs.addView(b);
         }
         hs.addView(tabs); page.addView(hs);
+        resultsBox = col(Color.TRANSPARENT); page.addView(resultsBox);
+        LinearLayout saved = page; page = resultsBox; renderHomeContent(t); page = saved;
+    }
+    void renderHomeContent(Th t) {
         if (homeTab.equals("Themes")) { themeList(t); return; }
         if (homeTab.equals("Fonts")) { fontList(t); return; }
-        if (homeTab.equals("Wallpapers")) { wallpaperGrid(t, filtered(null)); return; }
+        if (homeTab.equals("Wallpapers")) {
+            page.addView(tv(allWps().size() + " wallpapers • mostly dark • all free", 12, t.sub, false, Gravity.CENTER));
+            wallpaperGrid(t, filtered(null)); return;
+        }
         List<Wp> all=allWps(); Wp featured=all.get(Math.abs(java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)*7)%all.size());
-        page.addView(heroCard(t,featured,"✦ WEEKLY PICK","Dark. Rich.\nBeautiful.","Mostly dark wallpapers & themes • New items arrive automatically",218));
+        page.addView(heroCard(t,featured,"✦ WEEKLY PICK","Dark. Rich.\nBeautiful.",allWps().size()+" wallpapers • "+allThemes().size()+" themes • "+allFonts().size()+" fonts",218));
         LinearLayout quick=row(); quick.setPadding(dp(12),0,dp(12),dp(4));
         String[][] qa={{"🖼️\nWallpapers","Wallpapers"},{"🎨\nThemes","Themes"},{"🔤\nFonts","Fonts"},{"✦\nCollections","Collections"}};
         for(String[] q:qa){Button b=btn(q[0],t.card,t.text,12); b.setLayoutParams(new LinearLayout.LayoutParams(0,dp(62),1));
@@ -508,59 +523,124 @@ public class MainActivity extends Activity {
     }
 
     void themeList(Th t) {
-        List<String[]> themes = allThemes();
-        int cur = p.getInt("themeIdx", 0);
-        for (int i = 0; i < themes.size(); i++) {
-            String[] s = themes.get(i);
-            if (!match(s[0])) continue;
+        page.addView(tv(allThemes().size() + " themes • mostly dark", 12, t.sub, false, Gravity.CENTER));
+        String curId = selectedTheme()[0];
+        for (String[] s : allThemes()) {
+            if (!match(s[1])) continue;
+            boolean cur = s[0].equals(curId);
             LinearLayout c = card(t);
             LinearLayout r = row();
-            // preview swatch
-            LinearLayout sw = col(Color.parseColor(s[1]));
-            sw.setBackground(grad(new int[]{Color.parseColor(s[1]),Color.parseColor(s[2]),mix(Color.parseColor(s[3]),Color.BLACK,.45f)},16,2,Color.parseColor(s[3])));
+            LinearLayout sw = col(Color.parseColor(s[2]));
+            sw.setBackground(grad(new int[]{Color.parseColor(s[2]),Color.parseColor(s[3]),mix(Color.parseColor(s[4]),Color.BLACK,.45f)},16,2,Color.parseColor(s[4])));
             sw.setElevation(dp(5)); sw.setLayoutParams(new LinearLayout.LayoutParams(dp(96), dp(74)));
             sw.setGravity(Gravity.CENTER);
-            sw.addView(tv("Aa", 20, Color.parseColor(s[3]), true, Gravity.CENTER));
+            sw.addView(tv("Aa", 20, Color.parseColor(s[4]), true, Gravity.CENTER));
             r.addView(sw);
             LinearLayout mid = col(t.card);
             mid.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-            mid.addView(tv(s[0], 15, t.text, true, Gravity.START));
-            mid.addView(tv(i == cur ? "✓ Applied" : "Free", 12, t.sub, false, Gravity.START));
+            mid.addView(tv(s[1], 15, t.text, true, Gravity.START));
+            mid.addView(tv(cur ? "✓ Applied" : "Free", 12, t.sub, false, Gravity.START));
             r.addView(mid);
-            final int idx = i;
-            Button apply = btn(i == cur ? "Applied" : "Apply", t.accent, t.accentText, 13);
-            apply.setOnClickListener(v -> { p.edit().putInt("themeIdx", idx).putString("mode","Dark").apply();
-                toast(s[0] + " applied"); show(tab); });
+            Button apply = btn(cur ? "Applied" : "Apply", t.accent, t.accentText, 13);
+            apply.setOnClickListener(v -> { p.edit().putString("themeId", s[0]).putString("mode","Dark").apply();
+                toast(s[1] + " applied"); show(tab); });
             r.addView(apply);
-            c.addView(r); page.addView(c);
+            c.addView(r);
+            LinearLayout r2 = row();
+            Button wall = btn("🖼️ Set Matching Wallpaper (Home+Lock)", t.card, t.text, 12);
+            wall.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+            wall.setOnClickListener(v -> setWallpaper(themeWallpaper(s),
+                WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK, "Home + Lock"));
+            r2.addView(wall);
+            Button dl = btn("⬇", t.card, t.text, 13);
+            dl.setOnClickListener(v -> download(themeWallpaper(s)));
+            r2.addView(dl);
+            c.addView(r2);
+            page.addView(c);
         }
+        page.addView(tv("Theme colours apply inside this app and as a matching phone wallpaper. Android does not let any app recolour the whole phone system — that part depends on your phone brand's theme store.", 11, t.sub, false, Gravity.CENTER));
+    }
+    Wp themeWallpaper(String[] s) {
+        return new Wp("theme-" + s[0], s[1] + " Theme", "Themes",
+            Color.parseColor(s[2]), Color.parseColor(s[3]), Color.parseColor(s[4]), 1);
     }
     void fontList(Th t) {
-        List<String[]> fonts = allFonts();
-        int cur = p.getInt("fontIdx", 0);
-        page.addView(tv("Selected Collection", 16, t.text, true, Gravity.START));
-        for (int i = 0; i < fonts.size(); i++) {
-            String[] s = fonts.get(i);
-            if (!match(s[0])) continue;
+        page.addView(tv(allFonts().size() + " fonts • tap Apply to use in app", 12, t.sub, false, Gravity.CENTER));
+        String curId = selectedFont()[0];
+        for (String[] s : allFonts()) {
+            if (!match(s[1])) continue;
+            boolean cur = s[0].equals(curId);
             LinearLayout c = card(t);
-            TextView prev = tv(s[0] + "\nHello • আসসালামু আলাইকুম • 1234567890", 21, Color.WHITE, false, Gravity.CENTER);
+            TextView prev = tv(s[1] + "\nHello • আসসালামু আলাইকুম • 1234567890", 21, Color.WHITE, false, Gravity.CENTER);
             prev.setBackground(grad(new int[]{mix(t.bg,Color.BLACK,.25f),t.card,mix(t.accent,Color.BLACK,.55f)},17,1,alpha(t.accent,90)));
             prev.setPadding(dp(12),dp(18),dp(12),dp(18)); prev.setElevation(dp(4));
-            try { prev.setTypeface(Typeface.create(s[1], s[0].contains("Bold") ? Typeface.BOLD :
-                s[0].contains("Italic") ? Typeface.ITALIC : Typeface.NORMAL)); } catch (Exception ignored) {}
+            prev.setTypeface(typefaceOf(s));
             c.addView(prev);
-            c.addView(tv(i == cur ? "✓ Applied in app" : "Free", 12, t.sub, false, Gravity.CENTER));
-            final int idx = i;
-            Button apply = btn(i == cur ? "Applied" : "Apply", t.accent, t.accentText, 13);
-            apply.setOnClickListener(v -> { p.edit().putInt("fontIdx", idx).apply();
-                toast(s[0] + " applied in app"); show(tab); });
-            c.addView(apply); page.addView(c);
+            c.addView(tv(cur ? "✓ Applied in app" : "Free", 12, t.sub, false, Gravity.CENTER));
+            LinearLayout r = row();
+            Button apply = btn(cur ? "Applied" : "Apply", t.accent, t.accentText, 13);
+            apply.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+            apply.setOnClickListener(v -> { p.edit().putString("fontId", s[0]).apply();
+                toast(s[1] + " applied in app"); show(tab); });
+            r.addView(apply);
+            Button dl = btn("⬇ Preview", t.card, t.text, 12);
+            dl.setOnClickListener(v -> downloadFontPreview(s));
+            r.addView(dl);
+            c.addView(r); page.addView(c);
         }
-        page.addView(tv("Note: font applies inside this app. Phone system font depends on your phone brand settings.", 11, t.sub, false, Gravity.CENTER));
+        Button sys = btn("📱 Open Phone Font / Display Settings", t.accent, t.accentText, 13);
+        sys.setOnClickListener(v -> openDisplaySettings());
+        page.addView(sys);
+        page.addView(tv("Font applies inside this app. Android does not let any app change the whole phone's system font — use the button above for your phone's own font settings (available on Samsung, Xiaomi, Vivo, Oppo etc.).", 11, t.sub, false, Gravity.CENTER));
+    }
+    void openDisplaySettings() {
+        String[] actions = {android.provider.Settings.ACTION_DISPLAY_SETTINGS,
+                            android.provider.Settings.ACTION_SETTINGS};
+        for (String a : actions) {
+            try { startActivity(new Intent(a)); return; } catch (Exception ignored) {}
+        }
+        toast("Could not open phone settings");
+    }
+    void downloadFontPreview(String[] s) {
+        new Thread(() -> {
+            try {
+                Bitmap bmp = Bitmap.createBitmap(1080, 720, Bitmap.Config.ARGB_8888);
+                Canvas cv = new Canvas(bmp);
+                Paint bg = new Paint(); bg.setColor(0xFF0B1F17); cv.drawRect(0,0,1080,720,bg);
+                Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+                pt.setColor(Color.WHITE); pt.setTextAlign(Paint.Align.CENTER);
+                pt.setTypeface(typefaceOf(s)); pt.setTextSize(84);
+                cv.drawText(s[1], 540, 220, pt);
+                pt.setTextSize(64);
+                cv.drawText("Hello • আসসালামু আলাইকুম", 540, 380, pt);
+                cv.drawText("ABCDEFGHIJKLM", 540, 500, pt);
+                cv.drawText("1234567890", 540, 620, pt);
+                saveToGallery(bmp, s[1].replaceAll("[^A-Za-z0-9]+","_") + "_font_preview.jpg");
+                runOnUiThread(() -> toast("✓ Font preview saved to Pictures/MyTheme"));
+            } catch (Exception e) {
+                runOnUiThread(() -> toast("Download failed: " + e.getMessage()));
+            }
+        }).start();
+    }
+    void saveToGallery(Bitmap bmp, String file) throws Exception {
+        ContentValues cv = new ContentValues();
+        cv.put(MediaStore.Images.Media.DISPLAY_NAME, file);
+        cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+        if (Build.VERSION.SDK_INT >= 29)
+            cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MyTheme");
+        Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+        if (uri == null) throw new Exception("storage unavailable");
+        try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+            bmp.compress(Bitmap.CompressFormat.JPEG, 92, os);
+        }
     }
 
     void pageCategory(Th t) {
         page.addView(searchBox(t, "🔍 Search category"));
+        resultsBox = col(Color.TRANSPARENT); page.addView(resultsBox);
+        LinearLayout saved = page; page = resultsBox; renderCategories(t); page = saved;
+    }
+    void renderCategories(Th t) {
         section(t, "Lockscreen", new String[]{"Dynamic","Static","Interactive"});
         section(t, "Content", new String[]{"Cartoon","Animals","Nature","Sky","Plants","Travel","OS"});
         section(t, "Style", new String[]{"Minimalist","Anime","Business","Abstract","Photograph"});
@@ -580,12 +660,13 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(92), 1);
             lp.setMargins(dp(6), dp(5), dp(6), dp(5)); f.setLayoutParams(lp);
             ImageView iv = new ImageView(this);
-            iv.setImageBitmap(art(sample, dp(180), dp(92)));
+            iv.setImageBitmap(art(sample, 360, 184));
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
             View shade=new View(this); shade.setBackground(grad(new int[]{0x66000000,0x11000000,0x99000000},18,1,alpha(Color.WHITE,55)));
             f.addView(shade,new FrameLayout.LayoutParams(-1,-1)); roundClip(f,18); f.setElevation(dp(6));
-            TextView label = chip(cat,0xAA000000,Color.WHITE,14);
+            int cnt=0; for (Wp w2 : allWps()) if (w2.cat.equals(cat)) cnt++;
+            TextView label = chip(cnt>0 ? cat+" • "+cnt : cat,0xAA000000,Color.WHITE,14);
             label.setShadowLayer(6, 0, 2, Color.BLACK);
             FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(-2, -2);
             llp.gravity = Gravity.TOP | Gravity.START; llp.setMargins(dp(10), dp(8), 0, 0);
@@ -603,9 +684,9 @@ public class MainActivity extends Activity {
     }
     List<Wp> listForTitle(String title) {
         if (title.contains("Liked")) { List<Wp> l=new ArrayList<>();
-            for (Wp w : allWps()) if (isFav(w.name)) l.add(w); return l; }
+            for (Wp w : allWps()) if (isFav(w)) l.add(w); return l; }
         if (title.contains("Downloads")) { List<Wp> l=new ArrayList<>();
-            for (Wp w : allWps()) if (downloads().contains(w.name)) l.add(w); return l; }
+            for (Wp w : allWps()) if (downloads().contains(w.id)) l.add(w); return l; }
         if (title.contains("Resources") || title.equals("Static Wallpapers")) return filtered(null);
         return filtered(title);
     }
@@ -656,19 +737,19 @@ public class MainActivity extends Activity {
         top.addView(back);
         TextView title = tv(w.name, 18, t.text, true, Gravity.START);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1)); top.addView(title);
-        Button fav = btn(isFav(w.name) ? "❤️" : "🤍", t.card, t.text, 16);
-        fav.setOnClickListener(v -> { toggleFav(w.name); showWallpaper(w); });
+        Button fav = btn(isFav(w) ? "❤️" : "🤍", t.card, t.text, 16);
+        fav.setOnClickListener(v -> { toggleFav(w); showWallpaper(w); });
         top.addView(fav);
         shell.addView(top);
         ScrollView sv = new ScrollView(this); LinearLayout body = col(Color.TRANSPARENT); sv.addView(body);
         sv.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1)); shell.addView(sv);
         ImageView iv = new ImageView(this);
-        iv.setImageBitmap(art(w, dp(360), dp(560)));
+        iv.setImageBitmap(art(w, 720, 1120));
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP); roundClip(iv,24); iv.setElevation(dp(10));
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, dp(520));
         ilp.setMargins(dp(14), dp(6), dp(14), dp(6)); iv.setLayoutParams(ilp);
         body.addView(iv);
-        body.addView(tv(w.name + " • " + w.cat + " • Free", 14, t.sub, false, Gravity.CENTER));
+        body.addView(tv(w.name + " • " + w.cat + " • Free • " + deviceSize()[0] + "×" + deviceSize()[1], 14, t.sub, false, Gravity.CENTER));
         LinearLayout r1 = row(); r1.setGravity(Gravity.CENTER);
         Button home = btn("🏠 Set Home", t.accent, t.accentText, 13);
         home.setOnClickListener(v -> setWallpaper(w, WallpaperManager.FLAG_SYSTEM, "Home screen"));
@@ -685,7 +766,18 @@ public class MainActivity extends Activity {
         r2.addView(dl); r2.addView(share); body.addView(r2);
         root.removeAllViews(); root.addView(shell);
     }
-    Bitmap fullArt(Wp w) { return art(w, 1080, 1920); }
+    int[] deviceSize() {
+        WallpaperManager wm = WallpaperManager.getInstance(this);
+        int w = wm.getDesiredMinimumWidth(), h = wm.getDesiredMinimumHeight();
+        if (w <= 0 || h <= 0) {
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            w = dm.widthPixels; h = dm.heightPixels;
+        }
+        w = Math.max(720, Math.min(1440, w));
+        h = Math.max(1280, Math.min(3200, h));
+        return new int[]{w, h};
+    }
+    Bitmap fullArt(Wp w) { int[] d = deviceSize(); return Art.render(w.id, w.c1, w.c2, w.c3, w.pat, d[0], d[1]); }
     void setWallpaper(Wp w, int flags, String where) {
         toast("Setting wallpaper…");
         new Thread(() -> {
@@ -700,22 +792,13 @@ public class MainActivity extends Activity {
         }).start();
     }
     void download(Wp w) {
+        toast("Downloading…");
         new Thread(() -> {
             try {
-                String file = w.name.replaceAll("[^A-Za-z0-9]+", "_") + ".jpg";
-                ContentValues cv = new ContentValues();
-                cv.put(MediaStore.Images.Media.DISPLAY_NAME, file);
-                cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-                if (Build.VERSION.SDK_INT >= 29)
-                    cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MyTheme");
-                Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
-                if (uri == null) throw new Exception("storage unavailable");
-                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
-                    fullArt(w).compress(Bitmap.CompressFormat.JPEG, 92, os);
-                }
-                Set<String> s = downloads(); s.add(w.name);
+                saveToGallery(fullArt(w), w.name.replaceAll("[^A-Za-z0-9]+", "_") + ".jpg");
+                Set<String> s = downloads(); s.add(w.id);
                 p.edit().putStringSet("downloads", s).apply();
-                runOnUiThread(() -> toast("✓ Saved to Pictures/MyTheme"));
+                runOnUiThread(() -> toast("✓ Saved to Pictures/MyTheme (" + deviceSize()[0] + "×" + deviceSize()[1] + ")"));
             } catch (Exception e) {
                 runOnUiThread(() -> toast("Download failed: " + e.getMessage()));
             }
@@ -755,9 +838,9 @@ public class MainActivity extends Activity {
             boolean on = p.getBoolean("chargingFx", false);
             c.addView(tv("⚡", 44, t.accent, true, Gravity.CENTER));
             c.addView(tv(on ? "Charging effect is ON" : "Charging effect is OFF", 16, t.text, true, Gravity.CENTER));
-            c.addView(tv("Preview shows inside this app. Phone lockscreen charging animation depends on your phone brand — this app does not fake system control.", 12, t.sub, false, Gravity.CENTER));
+            c.addView(tv("When ON, plugging in the charger shows a real ⚡ charging notification with battery %. Phone lockscreen charging animation itself depends on your phone brand.", 12, t.sub, false, Gravity.CENTER));
             Button b = btn(on ? "Turn Off" : "Turn On", t.accent, t.accentText, 14);
-            b.setOnClickListener(v -> { p.edit().putBoolean("chargingFx", !on).apply(); showEffects(kind); });
+            b.setOnClickListener(v -> { setToggle("chargingFx", !on); showEffects(kind); });
             c.addView(b);
         } else if (kind.equals("interactive")) {
             c.addView(tv("Tap a wallpaper to preview it full screen, then set it on Home, Lock or Both. Live/interactive lockscreen needs a live-wallpaper service from your phone brand.", 13, t.sub, false, Gravity.CENTER));
@@ -767,17 +850,17 @@ public class MainActivity extends Activity {
         } else {
             boolean on = p.getBoolean("multiWp", false);
             c.addView(tv(on ? "Multiple wallpapers ON" : "Multiple wallpapers OFF", 16, t.text, true, Gravity.CENTER));
-            c.addView(tv("Rotate through your ❤️ Liked wallpapers. Tap Rotate Now anytime; automatic background rotation can be limited by battery saver.", 12, t.sub, false, Gravity.CENTER));
+            c.addView(tv("When ON, your ❤️ Liked wallpapers rotate automatically every 6 hours (Home + Lock). Battery saver may delay it on some phones.", 12, t.sub, false, Gravity.CENTER));
             Button toggle = btn(on ? "Turn Off" : "Turn On", t.accent, t.accentText, 14);
-            toggle.setOnClickListener(v -> { p.edit().putBoolean("multiWp", !on).apply(); showEffects(kind); });
+            toggle.setOnClickListener(v -> { setToggle("multiWp", !on); showEffects(kind); });
             c.addView(toggle);
             Button rotate = btn("🔄 Rotate Now", t.card, t.text, 14);
             rotate.setOnClickListener(v -> {
                 List<Wp> fav = new ArrayList<>();
-                for (Wp w : allWps()) if (isFav(w.name)) fav.add(w);
+                for (Wp w : allWps()) if (isFav(w)) fav.add(w);
                 if (fav.isEmpty()) { toast("Like some wallpapers first ❤️"); return; }
                 int idx = (p.getInt("rotateIdx", 0) + 1) % fav.size();
-                p.edit().putInt("rotateIdx", idx).apply();
+                p.edit().putInt("rotateIdx", idx).apply(); updateRotateNext();
                 setWallpaper(fav.get(idx), WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK, "Home + Lock");
             });
             c.addView(rotate);
@@ -808,11 +891,11 @@ public class MainActivity extends Activity {
             b.setOnClickListener(v -> {
                 if (tile[1].equals("liked")) {
                     List<Wp> l = new ArrayList<>();
-                    for (Wp w : allWps()) if (isFav(w.name)) l.add(w);
+                    for (Wp w : allWps()) if (isFav(w)) l.add(w);
                     showList("❤️ Liked", l);
                 } else if (tile[1].equals("downloads")) {
                     List<Wp> l = new ArrayList<>();
-                    for (Wp w : allWps()) if (downloads().contains(w.name)) l.add(w);
+                    for (Wp w : allWps()) if (downloads().contains(w.id)) l.add(w);
                     showList("⬇ Downloads", l);
                 } else showList("🗂️ My Resources", allWps());
             });
@@ -849,8 +932,17 @@ public class MainActivity extends Activity {
         l.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1)); r.addView(l);
         boolean on = p.getBoolean(key, def);
         Button b = btn(on ? "ON" : "OFF", on ? t.accent : t.card, on ? t.accentText : t.sub, 12);
-        b.setOnClickListener(v -> { p.edit().putBoolean(key, !on).apply(); showSettings(); });
+        b.setOnClickListener(v -> { setToggle(key, !on); showSettings(); });
         r.addView(b); c.addView(r); page.addView(c);
+    }
+    void setToggle(String key, boolean on) {
+        p.edit().putBoolean(key, on).apply();
+        if (key.equals("chargingFx") && on && Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                   != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 42);
+        }
+        if (key.equals("multiWp")) { updateRotateNext(); Receivers.scheduleRotate(this); }
     }
     void showSettings() { inSub=true;
         enter("sub:settings", () -> showSettings());
@@ -867,7 +959,6 @@ public class MainActivity extends Activity {
         }
         c.addView(r); page.addView(c);
         toggleRow(t, "Auto update app", "autoUpdate", true);
-        toggleRow(t, "Message notifications", "notifications", true);
         toggleRow(t, "⚡ Charging effect", "chargingFx", false);
         toggleRow(t, "🔄 Multiple wallpapers", "multiWp", false);
         menuRow(t, "🔄 Refresh Catalog (new wallpapers)", v -> { toast("Checking catalog…"); fetchCatalog(true); });
@@ -877,6 +968,7 @@ public class MainActivity extends Activity {
         menuRow(t, "🧹 Clear Cache  •  " + (cache / 1024) + " KB", v -> {
             File[] fs = getCacheDir().listFiles();
             if (fs != null) for (File f : fs) f.delete();
+            ART_CACHE.evictAll();
             toast("Cache cleared"); showSettings();
         });
         menuRow(t, "🔒 Privacy", v -> dialog("Privacy",
@@ -922,13 +1014,13 @@ public class MainActivity extends Activity {
             "🖼️ " + allWps().size() + " wallpapers, mostly dark",
             "🏠 Set Home / 🔒 Lock / ✦ Both wallpaper",
             "⬇ Download to Pictures/MyTheme", "↗ Share wallpaper", "❤️ Liked / favourites",
-            "🎨 " + allThemes().size() + " themes, apply in app",
-            "🔤 " + allFonts().size() + " fonts with preview, apply in app",
+            "🎨 " + allThemes().size() + " themes — apply in app + matching phone wallpaper",
+            "🔤 " + allFonts().size() + " fonts — preview in own font, apply in app, phone settings shortcut",
             "🔍 Search wallpaper, theme, font, category",
             "▦ Category: Lockscreen, Content, Style, Effects",
             "✦ Collections: Weekly Picks, Travel, Dark",
-            "🔄 Multiple wallpapers rotate from Liked",
-            "⚡ Charging effect preview & toggle",
+            "🔄 Multiple wallpapers auto-rotate every 6 hours from Liked",
+            "⚡ Charging notification with battery %",
             "🌐 Online catalog — new items without app update",
             "🌙 Dark / Mid / Light / System appearance",
             "☰ Menu bar with every feature",
@@ -954,9 +1046,9 @@ public class MainActivity extends Activity {
                     case 4: show("category"); break;
                     case 5: show("collections"); break;
                     case 6: { List<Wp> l = new ArrayList<>();
-                        for (Wp w : allWps()) if (isFav(w.name)) l.add(w); showList("❤️ Liked", l); break; }
+                        for (Wp w : allWps()) if (isFav(w)) l.add(w); showList("❤️ Liked", l); break; }
                     case 7: { List<Wp> l = new ArrayList<>();
-                        for (Wp w : allWps()) if (downloads().contains(w.name)) l.add(w); showList("⬇ Downloads", l); break; }
+                        for (Wp w : allWps()) if (downloads().contains(w.id)) l.add(w); showList("⬇ Downloads", l); break; }
                     case 8: showEffects("charging"); break;
                     case 9: showEffects("multiple"); break;
                     case 10: showFeatures(); break;
