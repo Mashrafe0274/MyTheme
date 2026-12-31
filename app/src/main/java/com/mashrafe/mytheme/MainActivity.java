@@ -51,11 +51,22 @@ import java.util.Set;
 
 /** My Theme — wallpapers, themes, fonts. Original design; screenshots were idea only. */
 public class MainActivity extends Activity {
-    static final String VERSION = "1.3";
+    static final String VERSION = "1.4";
     SharedPreferences p;
     FrameLayout root;
     LinearLayout page;
     boolean inSub=false; String tab = "home", homeTab = "Recommended", query = "";
+    // Navigation history: every real page change pushes the previous page
+    // (key + how to reopen it exactly). Same-key redraws are refreshes and
+    // never push. Back pops one entry; exit only when empty on Home.
+    static class NavEntry { String key; Runnable open; NavEntry(String k, Runnable o){key=k;open=o;} }
+    final java.util.ArrayDeque<NavEntry> backStack = new java.util.ArrayDeque<>();
+    String curKey = null; Runnable curOpen = null; boolean restoring = false;
+    void enter(String key, Runnable reopen) {
+        if (restoring || key.equals(curKey)) { curKey = key; curOpen = reopen; return; }
+        if (curKey != null) backStack.push(new NavEntry(curKey, curOpen));
+        curKey = key; curOpen = reopen;
+    }
     boolean splashDone = false;
 
     // ---------- data ----------
@@ -150,6 +161,10 @@ public class MainActivity extends Activity {
         p = getSharedPreferences("mytheme", MODE_PRIVATE); loadCatalogCache();
         root = new FrameLayout(this);
         setContentView(root);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+        }
         showSplash();
     }
     @Override protected void onResume() {
@@ -368,7 +383,7 @@ public class MainActivity extends Activity {
                     int after = remoteWps.size() + remoteThemes.size() + remoteFonts.size();
                     if (manual) toast(after > 0 ? "Catalog updated: " + remoteWps.size() + " wallpapers, "
                         + remoteThemes.size() + " themes, " + remoteFonts.size() + " fonts" : "Catalog checked — no new items");
-                    if (splashDone) show(tab);
+                    if (splashDone && curKey != null && curKey.startsWith("tab:")) show(tab);
                 });
             } catch (Exception e) {
                 if (manual) runOnUiThread(() -> toast("Offline — showing saved catalog"));
@@ -378,6 +393,8 @@ public class MainActivity extends Activity {
 
     // ---------- shell ----------
     void show(String which) {
+        final String ht = homeTab;
+        enter("tab:" + which + ":" + ht, () -> { homeTab = ht; show(which); });
         inSub=false; tab = which;
         Th t = th();
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
@@ -584,11 +601,20 @@ public class MainActivity extends Activity {
         if (cat.equals("Static")) { showList("Static Wallpapers", filtered(null)); return; }
         showList(cat, filtered(cat));
     }
+    List<Wp> listForTitle(String title) {
+        if (title.contains("Liked")) { List<Wp> l=new ArrayList<>();
+            for (Wp w : allWps()) if (isFav(w.name)) l.add(w); return l; }
+        if (title.contains("Downloads")) { List<Wp> l=new ArrayList<>();
+            for (Wp w : allWps()) if (downloads().contains(w.name)) l.add(w); return l; }
+        if (title.contains("Resources") || title.equals("Static Wallpapers")) return filtered(null);
+        return filtered(title);
+    }
     void showList(String title, List<Wp> list) { inSub=true;
+        enter("list:" + title, () -> showList(title, listForTitle(title)));
         Th t = th();
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
-        Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> show(tab));
+        Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> onBackPressed());
         top.addView(back); top.addView(tv(title, 19, t.text, true, Gravity.START));
         shell.addView(top);
         ScrollView sv = new ScrollView(this); page = col(Color.TRANSPARENT); sv.addView(page);
@@ -622,10 +648,11 @@ public class MainActivity extends Activity {
 
     // ---------- wallpaper detail ----------
     void showWallpaper(Wp w) { inSub=true;
+        enter("wp:" + w.name, () -> showWallpaper(w));
         Th t = th();
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
-        Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> show(tab));
+        Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> onBackPressed());
         top.addView(back);
         TextView title = tv(w.name, 18, t.text, true, Gravity.START);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1)); top.addView(title);
@@ -711,10 +738,11 @@ public class MainActivity extends Activity {
 
     // ---------- effects ----------
     void showEffects(String kind) { inSub=true;
+        enter("fx:" + kind, () -> showEffects(kind));
         Th t = th();
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
-        Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> show(tab));
+        Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> onBackPressed());
         top.addView(back);
         top.addView(tv(kind.equals("charging") ? "⚡ Charging Effect" :
             kind.equals("interactive") ? "✨ Interactive Lockscreen" : "🔄 Multiple Wallpapers",
@@ -807,7 +835,7 @@ public class MainActivity extends Activity {
     LinearLayout subShell(Th t, String title) {
         LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
-        Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> show(tab));
+        Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> onBackPressed());
         top.addView(back); top.addView(tv(title, 19, t.text, true, Gravity.START));
         shell.addView(top);
         ScrollView sv = new ScrollView(this); page = col(Color.TRANSPARENT); sv.addView(page);
@@ -824,7 +852,8 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> { p.edit().putBoolean(key, !on).apply(); showSettings(); });
         r.addView(b); c.addView(r); page.addView(c);
     }
-    void showSettings() {
+    void showSettings() { inSub=true;
+        enter("sub:settings", () -> showSettings());
         Th t = th(); subShell(t, "⚙️ Settings");
         LinearLayout c = card(t);
         c.addView(tv("Appearance", 15, t.text, true, Gravity.START));
@@ -855,12 +884,22 @@ public class MainActivity extends Activity {
         menuRow(t, "ℹ️ About My Theme", v -> dialog("About My Theme",
             "Version " + VERSION + "\nWallpapers, themes and fonts — mostly dark, easy on the eyes.\nNew items arrive through the online catalog, no app update needed."));
     }
-    @Override public void onBackPressed(){ if(inSub){ show(tab); } else if(!tab.equals("home")){ show("home"); } else super.onBackPressed(); }
+    @Override public void onBackPressed() {
+        if (!backStack.isEmpty()) {
+            NavEntry prev = backStack.pop();
+            restoring = true;
+            try { prev.open.run(); } finally { restoring = false; }
+        } else if (curKey != null && !curKey.startsWith("tab:home:")) {
+            restoring = true;
+            try { homeTab = "Recommended"; show("home"); } finally { restoring = false; }
+        } else super.onBackPressed();
+    }
     void dialog(String title, String msg) {
         new AlertDialog.Builder(this).setTitle(title).setMessage(msg)
             .setPositiveButton("OK", null).show();
     }
-    void showHelp() {
+    void showHelp() { inSub=true;
+        enter("sub:help", () -> showHelp());
         Th t = th(); subShell(t, "❓ Help & Feedback");
         LinearLayout c = card(t);
         c.addView(tv("How to set a wallpaper", 15, t.text, true, Gravity.START));
@@ -876,7 +915,8 @@ public class MainActivity extends Activity {
         });
         c.addView(bug); page.addView(c);
     }
-    void showFeatures() {
+    void showFeatures() { inSub=true;
+        enter("sub:features", () -> showFeatures());
         Th t = th(); subShell(t, "🌟 সব Feature");
         String[] feats = {
             "🖼️ " + allWps().size() + " wallpapers, mostly dark",
@@ -925,7 +965,8 @@ public class MainActivity extends Activity {
                 }
             }).show();
     }
-    void showDeveloper() {
+    void showDeveloper() { inSub=true;
+        enter("sub:developer", () -> showDeveloper());
         Th t = th(); subShell(t, "👨‍💻 Developer Info");
         LinearLayout c = card(t);
         ImageView photo = new ImageView(this);
