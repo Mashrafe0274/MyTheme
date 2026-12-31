@@ -16,6 +16,8 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.Outline;
+import android.view.ViewOutlineProvider;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -156,8 +158,8 @@ public class MainActivity extends Activity {
 
     void showSplash() {
         Th t = th();
-        LinearLayout l = col(t.bg); l.setGravity(Gravity.CENTER);
-        l.addView(tv("🖼️", 54, t.accent, true, Gravity.CENTER));
+        LinearLayout l = col(t.bg); premiumBg(l,t); l.setGravity(Gravity.CENTER);
+        TextView logo=tv("✦",54,t.accentText,true,Gravity.CENTER); logo.setBackground(grad(new int[]{mix(t.accent,Color.WHITE,.28f),t.accent,mix(t.accent,Color.BLACK,.28f)},28,1,alpha(Color.WHITE,100))); logo.setLayoutParams(new LinearLayout.LayoutParams(dp(104),dp(104))); logo.setElevation(dp(10)); l.addView(logo);
         l.addView(tv("My Theme", 32, t.text, true, Gravity.CENTER));
         l.addView(tv("Welcome", 17, t.sub, false, Gravity.CENTER));
         l.addView(tv("Wallpapers • Themes • Fonts", 13, t.sub, false, Gravity.CENTER));
@@ -179,6 +181,40 @@ public class MainActivity extends Activity {
 
     // ---------- helpers ----------
     int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    int alpha(int color,int a){ return Color.argb(a,Color.red(color),Color.green(color),Color.blue(color)); }
+    int mix(int a,int b,float f){ return Color.rgb((int)(Color.red(a)+(Color.red(b)-Color.red(a))*f),(int)(Color.green(a)+(Color.green(b)-Color.green(a))*f),(int)(Color.blue(a)+(Color.blue(b)-Color.blue(a))*f)); }
+    android.graphics.drawable.GradientDrawable grad(int[] colors,int radius,int stroke,int strokeColor){
+        android.graphics.drawable.GradientDrawable g=new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,colors);
+        g.setCornerRadius(dp(radius)); if(stroke>0)g.setStroke(dp(stroke),strokeColor); return g;
+    }
+    void premiumBg(View v,Th t){
+        boolean light=Color.red(t.bg)+Color.green(t.bg)+Color.blue(t.bg)>520;
+        v.setBackground(grad(light?new int[]{0xFFF7FBF8,0xFFE8F4EE,t.bg}:new int[]{mix(t.bg,Color.BLACK,.45f),t.bg,mix(t.bg,t.accent,.16f)},0,0,0));
+    }
+    void roundClip(View v,int radius){
+        v.setClipToOutline(true);
+        v.setOutlineProvider(new ViewOutlineProvider(){public void getOutline(View view,Outline o){o.setRoundRect(0,0,view.getWidth(),view.getHeight(),dp(radius));}});
+    }
+    TextView chip(String text,int bg,int fg,int sp){
+        TextView v=tv(text,sp,fg,true,Gravity.CENTER);
+        v.setBackground(grad(new int[]{alpha(bg,235),alpha(mix(bg,Color.BLACK,.25f),235)},14,1,alpha(Color.WHITE,70)));
+        v.setPadding(dp(9),dp(4),dp(9),dp(4)); return v;
+    }
+    FrameLayout heroCard(Th t,Wp w,String eyebrow,String title,String sub,int height){
+        FrameLayout f=new FrameLayout(this);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(height)); lp.setMargins(dp(12),dp(8),dp(12),dp(10)); f.setLayoutParams(lp);
+        ImageView iv=new ImageView(this); iv.setImageBitmap(art(w,dp(380),dp(height))); iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        f.addView(iv,new FrameLayout.LayoutParams(-1,-1));
+        View shade=new View(this); shade.setBackground(grad(new int[]{0x18000000,0x33000000,0xD9000000},22,1,alpha(Color.WHITE,55)));
+        f.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout texts=col(Color.TRANSPARENT); texts.setPadding(dp(18),dp(16),dp(18),dp(16)); texts.setGravity(Gravity.BOTTOM);
+        TextView e=chip(eyebrow,t.accent,t.accentText,10); LinearLayout.LayoutParams el=new LinearLayout.LayoutParams(-2,-2); e.setLayoutParams(el); texts.addView(e);
+        TextView h=tv(title,27,Color.WHITE,true,Gravity.START); h.setShadowLayer(8,0,3,Color.BLACK); texts.addView(h);
+        TextView d=tv(sub,13,0xFFE8F5EE,false,Gravity.START); d.setShadowLayer(6,0,2,Color.BLACK); texts.addView(d);
+        FrameLayout.LayoutParams tl=new FrameLayout.LayoutParams(-1,-1); f.addView(texts,tl);
+        roundClip(f,22); f.setElevation(dp(8)); f.setOnClickListener(v->showWallpaper(w)); return f;
+    }
     LinearLayout col(int bg) { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setBackgroundColor(bg); return l; }
     LinearLayout row() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL); l.setGravity(Gravity.CENTER_VERTICAL); return l; }
     TextView tv(String s, int sp, int color, boolean bold, int grav) {
@@ -189,14 +225,14 @@ public class MainActivity extends Activity {
     Button btn(String s, int bg, int fg, int sp) {
         Button b = new Button(this); b.setText(s); b.setTextSize(sp); b.setTextColor(fg);
         b.setTypeface(font(), Typeface.BOLD); b.setAllCaps(false);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(bg); g.setCornerRadius(dp(14)); b.setBackground(g);
+        b.setBackground(grad(new int[]{mix(bg,Color.WHITE,.18f),bg,mix(bg,Color.BLACK,.20f)},15,1,alpha(Color.WHITE,65)));
+        b.setElevation(dp(3)); b.setStateListAnimator(null);
         b.setPadding(dp(10), dp(6), dp(10), dp(6)); return b;
     }
     LinearLayout card(Th t) {
-        LinearLayout l = col(t.card);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(t.card); g.setCornerRadius(dp(16)); g.setStroke(dp(1), t.line); l.setBackground(g);
+        LinearLayout l = col(Color.TRANSPARENT);
+        l.setBackground(grad(new int[]{alpha(mix(t.card,Color.WHITE,.10f),242),alpha(t.card,232),alpha(mix(t.card,Color.BLACK,.18f),242)},20,1,alpha(t.accent,72)));
+        l.setElevation(dp(5));
         l.setPadding(dp(12), dp(10), dp(12), dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(dp(12), dp(6), dp(12), dp(6)); l.setLayoutParams(lp); return l;
@@ -273,7 +309,7 @@ public class MainActivity extends Activity {
     ImageView thumb(Wp w, int wdp, int hdp) {
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(art(w, dp(wdp), dp(hdp)));
-        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP); roundClip(iv,17); iv.setElevation(dp(5));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(wdp), dp(hdp));
         lp.setMargins(dp(4), dp(4), dp(4), dp(4)); iv.setLayoutParams(lp);
         iv.setOnClickListener(v -> showWallpaper(w));
@@ -343,7 +379,7 @@ public class MainActivity extends Activity {
     void show(String which) {
         tab = which;
         Th t = th();
-        LinearLayout shell = col(t.bg);
+        LinearLayout shell = col(t.bg); premiumBg(shell,t);
         // top bar: menu, title, search icon / refresh
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
         Button menu = btn("☰", t.card, t.text, 17); menu.setOnClickListener(v -> showMenu());
@@ -355,12 +391,14 @@ public class MainActivity extends Activity {
         top.addView(refresh);
         shell.addView(top);
         ScrollView sv = new ScrollView(this);
-        page = col(t.bg); page.setPadding(dp(4), dp(2), dp(4), dp(16));
+        page = col(Color.TRANSPARENT); page.setPadding(dp(4), dp(2), dp(4), dp(16));
         sv.addView(page);
         sv.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
         shell.addView(sv);
         // bottom nav
-        LinearLayout nav = row(); nav.setBackgroundColor(t.card); nav.setPadding(dp(6), dp(6), dp(6), dp(8));
+        LinearLayout nav = row(); nav.setBackground(grad(new int[]{alpha(mix(t.card,Color.WHITE,.12f),245),alpha(t.card,238)},22,1,alpha(t.accent,80)));
+        nav.setPadding(dp(7), dp(7), dp(7), dp(7)); nav.setElevation(dp(10));
+        LinearLayout.LayoutParams navLp=new LinearLayout.LayoutParams(-1,-2); navLp.setMargins(dp(12),dp(4),dp(12),dp(12)); nav.setLayoutParams(navLp);
         String[][] items = {{"home","🏠\nHome"},{"category","▦\nCategory"},{"collections","✦\nCollections"},{"me","👤\nMe"}};
         for (String[] it : items) {
             Button b = btn(it[1], tab.equals(it[0]) ? t.accent : t.card,
@@ -381,8 +419,7 @@ public class MainActivity extends Activity {
     EditText searchBox(Th t, String hint) {
         EditText e = new EditText(this); e.setHint(hint); e.setText(query);
         e.setTextColor(t.text); e.setHintTextColor(t.sub); e.setSingleLine(true);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(t.card); g.setCornerRadius(dp(22)); g.setStroke(dp(1), t.line); e.setBackground(g);
+        e.setBackground(grad(new int[]{alpha(mix(t.card,Color.WHITE,.12f),242),alpha(t.card,232)},24,1,alpha(t.accent,75))); e.setElevation(dp(4));
         e.setPadding(dp(16), dp(10), dp(16), dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(dp(12), dp(6), dp(12), dp(6)); e.setLayoutParams(lp);
@@ -406,13 +443,16 @@ public class MainActivity extends Activity {
         for (int i = 0; i < list.size(); i++) {
             if (i % 3 == 0) { r = row(); r.setGravity(Gravity.CENTER); page.addView(r); }
             Wp w = list.get(i);
-            LinearLayout cell = col(t.bg); cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.addView(thumb(w, 104, 170));
+            LinearLayout cell = col(Color.TRANSPARENT); cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setBackground(grad(new int[]{alpha(mix(t.card,Color.WHITE,.10f),238),alpha(t.card,228)},19,1,alpha(t.accent,58)));
+            cell.setPadding(dp(4),dp(4),dp(4),dp(7)); cell.setElevation(dp(4));
+            LinearLayout.LayoutParams cellLp=new LinearLayout.LayoutParams(-2,-2); cellLp.setMargins(dp(4),dp(5),dp(4),dp(5)); cell.setLayoutParams(cellLp);
+            cell.addView(thumb(w, 100, 158));
             TextView n = tv(w.name, 11, t.text, true, Gravity.CENTER);
             n.setMaxLines(1); n.setEllipsize(android.text.TextUtils.TruncateAt.END);
             n.setLayoutParams(new LinearLayout.LayoutParams(dp(108), -2));
             cell.addView(n);
-            cell.addView(tv(isFav(w.name) ? "❤️ Free" : "Free", 10, t.sub, false, Gravity.CENTER));
+            cell.addView(chip(isFav(w.name) ? "❤️ FREE" : "✦ FREE", alpha(t.accent,210), t.accentText, 9));
             r.addView(cell);
         }
     }
@@ -438,13 +478,13 @@ public class MainActivity extends Activity {
         if (homeTab.equals("Themes")) { themeList(t); return; }
         if (homeTab.equals("Fonts")) { fontList(t); return; }
         if (homeTab.equals("Wallpapers")) { wallpaperGrid(t, filtered(null)); return; }
-        // Recommended: banner + mixed grid
-        LinearLayout banner = card(t);
-        banner.addView(tv("✦ Weekly Picks For You", 17, t.text, true, Gravity.START));
-        banner.addView(tv("Mostly dark wallpapers & themes, easy on the eyes. New items arrive automatically — no app update needed.", 12, t.sub, false, Gravity.START));
-        Button view = btn("View Collection", t.accent, t.accentText, 13);
-        view.setOnClickListener(v -> show("collections")); banner.addView(view);
-        page.addView(banner);
+        List<Wp> all=allWps(); Wp featured=all.get(Math.abs(java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)*7)%all.size());
+        page.addView(heroCard(t,featured,"✦ WEEKLY PICK","Dark. Rich.\nBeautiful.","Mostly dark wallpapers & themes • New items arrive automatically",218));
+        LinearLayout quick=row(); quick.setPadding(dp(12),0,dp(12),dp(4));
+        String[][] qa={{"🖼️\nWallpapers","Wallpapers"},{"🎨\nThemes","Themes"},{"🔤\nFonts","Fonts"},{"✦\nCollections","Collections"}};
+        for(String[] q:qa){Button b=btn(q[0],t.card,t.text,12); b.setLayoutParams(new LinearLayout.LayoutParams(0,dp(62),1));
+          b.setOnClickListener(v->{if(q[1].equals("Collections"))show("collections");else{homeTab=q[1];show("home");}}); quick.addView(b);}
+        page.addView(quick);
         page.addView(tv("Recommended Wallpapers", 16, t.text, true, Gravity.START));
         wallpaperGrid(t, filtered(null));
     }
@@ -459,10 +499,8 @@ public class MainActivity extends Activity {
             LinearLayout r = row();
             // preview swatch
             LinearLayout sw = col(Color.parseColor(s[1]));
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-            g.setColor(Color.parseColor(s[1])); g.setCornerRadius(dp(12));
-            g.setStroke(dp(2), Color.parseColor(s[3])); sw.setBackground(g);
-            sw.setLayoutParams(new LinearLayout.LayoutParams(dp(86), dp(64)));
+            sw.setBackground(grad(new int[]{Color.parseColor(s[1]),Color.parseColor(s[2]),mix(Color.parseColor(s[3]),Color.BLACK,.45f)},16,2,Color.parseColor(s[3])));
+            sw.setElevation(dp(5)); sw.setLayoutParams(new LinearLayout.LayoutParams(dp(96), dp(74)));
             sw.setGravity(Gravity.CENTER);
             sw.addView(tv("Aa", 20, Color.parseColor(s[3]), true, Gravity.CENTER));
             r.addView(sw);
@@ -487,7 +525,9 @@ public class MainActivity extends Activity {
             String[] s = fonts.get(i);
             if (!match(s[0])) continue;
             LinearLayout c = card(t);
-            TextView prev = tv(s[0] + "\nHello • আসসালামু আলাইকুম • 1234567890", 20, t.text, false, Gravity.CENTER);
+            TextView prev = tv(s[0] + "\nHello • আসসালামু আলাইকুম • 1234567890", 21, Color.WHITE, false, Gravity.CENTER);
+            prev.setBackground(grad(new int[]{mix(t.bg,Color.BLACK,.25f),t.card,mix(t.accent,Color.BLACK,.55f)},17,1,alpha(t.accent,90)));
+            prev.setPadding(dp(12),dp(18),dp(12),dp(18)); prev.setElevation(dp(4));
             try { prev.setTypeface(Typeface.create(s[1], s[0].contains("Bold") ? Typeface.BOLD :
                 s[0].contains("Italic") ? Typeface.ITALIC : Typeface.NORMAL)); } catch (Exception ignored) {}
             c.addView(prev);
@@ -525,7 +565,9 @@ public class MainActivity extends Activity {
             iv.setImageBitmap(art(sample, dp(180), dp(92)));
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            TextView label = tv(cat, 15, Color.WHITE, true, Gravity.START);
+            View shade=new View(this); shade.setBackground(grad(new int[]{0x66000000,0x11000000,0x99000000},18,1,alpha(Color.WHITE,55)));
+            f.addView(shade,new FrameLayout.LayoutParams(-1,-1)); roundClip(f,18); f.setElevation(dp(6));
+            TextView label = chip(cat,0xAA000000,Color.WHITE,14);
             label.setShadowLayer(6, 0, 2, Color.BLACK);
             FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(-2, -2);
             llp.gravity = Gravity.TOP | Gravity.START; llp.setMargins(dp(10), dp(8), 0, 0);
@@ -543,12 +585,12 @@ public class MainActivity extends Activity {
     }
     void showList(String title, List<Wp> list) {
         Th t = th();
-        LinearLayout shell = col(t.bg);
+        LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
         Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> show(tab));
         top.addView(back); top.addView(tv(title, 19, t.text, true, Gravity.START));
         shell.addView(top);
-        ScrollView sv = new ScrollView(this); page = col(t.bg); sv.addView(page);
+        ScrollView sv = new ScrollView(this); page = col(Color.TRANSPARENT); sv.addView(page);
         sv.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1)); shell.addView(sv);
         root.removeAllViews(); root.addView(shell);
         page.addView(tv(list.size() + " wallpapers • Free", 12, t.sub, false, Gravity.CENTER));
@@ -556,7 +598,8 @@ public class MainActivity extends Activity {
     }
 
     void pageCollections(Th t) {
-        page.addView(tv("✦ Collections", 20, t.text, true, Gravity.START));
+        page.addView(tv("✦ Collections", 22, t.text, true, Gravity.START));
+        if(!allWps().isEmpty()) page.addView(heroCard(t,allWps().get(7%allWps().size()),"✦ CURATED","Collections","Weekly picks • Travel • Dark gallery",190));
         page.addView(tv("Weekly Picks For You", 16, t.text, true, Gravity.START));
         List<Wp> weekly = new ArrayList<>();
         List<Wp> all = allWps();
@@ -579,7 +622,7 @@ public class MainActivity extends Activity {
     // ---------- wallpaper detail ----------
     void showWallpaper(Wp w) {
         Th t = th();
-        LinearLayout shell = col(t.bg);
+        LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
         Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> show(tab));
         top.addView(back);
@@ -589,11 +632,11 @@ public class MainActivity extends Activity {
         fav.setOnClickListener(v -> { toggleFav(w.name); showWallpaper(w); });
         top.addView(fav);
         shell.addView(top);
-        ScrollView sv = new ScrollView(this); LinearLayout body = col(t.bg); sv.addView(body);
+        ScrollView sv = new ScrollView(this); LinearLayout body = col(Color.TRANSPARENT); sv.addView(body);
         sv.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1)); shell.addView(sv);
         ImageView iv = new ImageView(this);
         iv.setImageBitmap(art(w, dp(360), dp(560)));
-        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP); roundClip(iv,24); iv.setElevation(dp(10));
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, dp(520));
         ilp.setMargins(dp(14), dp(6), dp(14), dp(6)); iv.setLayoutParams(ilp);
         body.addView(iv);
@@ -668,7 +711,7 @@ public class MainActivity extends Activity {
     // ---------- effects ----------
     void showEffects(String kind) {
         Th t = th();
-        LinearLayout shell = col(t.bg);
+        LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
         Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> show(tab));
         top.addView(back);
@@ -676,7 +719,7 @@ public class MainActivity extends Activity {
             kind.equals("interactive") ? "✨ Interactive Lockscreen" : "🔄 Multiple Wallpapers",
             18, t.text, true, Gravity.START));
         shell.addView(top);
-        ScrollView sv = new ScrollView(this); LinearLayout body = col(t.bg); sv.addView(body);
+        ScrollView sv = new ScrollView(this); LinearLayout body = col(Color.TRANSPARENT); sv.addView(body);
         sv.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1)); shell.addView(sv);
         LinearLayout c = card(t); body.addView(c);
         if (kind.equals("charging")) {
@@ -717,7 +760,7 @@ public class MainActivity extends Activity {
     void pageMe(Th t) {
         LinearLayout c = card(t);
         String name = p.getString("profileName", "");
-        c.addView(tv("👤", 40, t.accent, true, Gravity.CENTER));
+        TextView avatar=tv("👤",38,t.accentText,true,Gravity.CENTER); avatar.setBackground(grad(new int[]{mix(t.accent,Color.WHITE,.3f),t.accent,mix(t.accent,Color.BLACK,.3f)},42,2,alpha(Color.WHITE,110))); avatar.setLayoutParams(new LinearLayout.LayoutParams(dp(86),dp(86))); avatar.setElevation(dp(7)); LinearLayout avatarWrap=row(); avatarWrap.setGravity(Gravity.CENTER); avatarWrap.addView(avatar); c.addView(avatarWrap);
         c.addView(tv(name.isEmpty() ? "Your Profile" : name, 18, t.text, true, Gravity.CENTER));
         c.addView(tv(name.isEmpty() ? "Tap Edit to add your name" : "My Theme member", 12, t.sub, false, Gravity.CENTER));
         Button edit = btn("✏️ Edit Profile", t.accent, t.accentText, 13);
@@ -761,12 +804,12 @@ public class MainActivity extends Activity {
         c.addView(r); c.setOnClickListener(click); page.addView(c);
     }
     LinearLayout subShell(Th t, String title) {
-        LinearLayout shell = col(t.bg);
+        LinearLayout shell = col(t.bg); premiumBg(shell,t);
         LinearLayout top = row(); top.setPadding(dp(8), dp(10), dp(8), dp(4));
         Button back = btn("←", t.card, t.text, 17); back.setOnClickListener(v -> show(tab));
         top.addView(back); top.addView(tv(title, 19, t.text, true, Gravity.START));
         shell.addView(top);
-        ScrollView sv = new ScrollView(this); page = col(t.bg); sv.addView(page);
+        ScrollView sv = new ScrollView(this); page = col(Color.TRANSPARENT); sv.addView(page);
         sv.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1)); shell.addView(sv);
         root.removeAllViews(); root.addView(shell);
         return page;
@@ -798,7 +841,7 @@ public class MainActivity extends Activity {
         toggleRow(t, "⚡ Charging effect", "chargingFx", false);
         toggleRow(t, "🔄 Multiple wallpapers", "multiWp", false);
         menuRow(t, "🔄 Refresh Catalog (new wallpapers)", v -> { toast("Checking catalog…"); fetchCatalog(true); });
-        menuRow(t, "⬆ Check for Updates  •  v1.0", v -> checkUpdate(true));
+        menuRow(t, "⬆ Check for Updates  •  v1.1", v -> checkUpdate(true));
         long cache = 0; File[] files = getCacheDir().listFiles();
         if (files != null) for (File f : files) cache += f.length();
         menuRow(t, "🧹 Clear Cache  •  " + (cache / 1024) + " KB", v -> {
@@ -809,7 +852,7 @@ public class MainActivity extends Activity {
         menuRow(t, "🔒 Privacy", v -> dialog("Privacy",
             "My Theme works on your phone. Liked wallpapers, downloads list and profile name stay on this device. Catalog and update checks use the internet only to fetch new wallpapers/themes/fonts and app updates."));
         menuRow(t, "ℹ️ About My Theme", v -> dialog("About My Theme",
-            "Version 1.0\nWallpapers, themes and fonts — mostly dark, easy on the eyes.\nNew items arrive through the online catalog, no app update needed."));
+            "Version 1.1\nWallpapers, themes and fonts — mostly dark, easy on the eyes.\nNew items arrive through the online catalog, no app update needed."));
     }
     void dialog(String title, String msg) {
         new AlertDialog.Builder(this).setTitle(title).setMessage(msg)
@@ -825,7 +868,7 @@ public class MainActivity extends Activity {
         Button bug = btn("🐞 Report a Bug", t.accent, t.accentText, 13);
         bug.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:whyitworks.science@gmail.com"));
-            i.putExtra(Intent.EXTRA_SUBJECT, "My Theme Bug Report v1.0");
+            i.putExtra(Intent.EXTRA_SUBJECT, "My Theme Bug Report v1.1");
             i.putExtra(Intent.EXTRA_TEXT, "Problem:\nPhone model:\nAndroid version:\n");
             try { startActivity(i); } catch (Exception e) { toast("No email app found"); }
         });
@@ -885,13 +928,13 @@ public class MainActivity extends Activity {
         LinearLayout c = card(t);
         ImageView photo = new ImageView(this);
         photo.setImageResource(R.drawable.dev_photo);
-        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP); roundClip(photo,55); photo.setElevation(dp(7));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(110), dp(110));
         plp.gravity = Gravity.CENTER_HORIZONTAL; photo.setLayoutParams(plp);
         c.addView(photo);
         c.addView(tv("DESIGNED & DEVELOPED BY", 11, t.sub, true, Gravity.CENTER));
         c.addView(tv("Md. Mashrafe Fardoush", 19, t.text, true, Gravity.CENTER));
-        c.addView(tv("My Theme • Version 1.0 • Android\n© 2026", 12, t.sub, false, Gravity.CENTER));
+        c.addView(tv("My Theme • Version 1.1 • Android\n© 2026", 12, t.sub, false, Gravity.CENTER));
         page.addView(c);
         page.addView(tv("More Apps", 16, t.text, true, Gravity.START));
         String[][] apps = {
@@ -907,7 +950,7 @@ public class MainActivity extends Activity {
         for (String[] a : apps) {
             LinearLayout ac = card(t); LinearLayout r = row();
             TextView badge = tv(a[0], 14, t.accentText, true, Gravity.CENTER);
-            badge.setBackgroundColor(t.accent);
+            badge.setBackground(grad(new int[]{mix(t.accent,Color.WHITE,.25f),t.accent},12,1,alpha(Color.WHITE,80)));
             badge.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(34)));
             r.addView(badge);
             LinearLayout mid = col(t.card); mid.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
