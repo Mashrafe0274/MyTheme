@@ -51,6 +51,7 @@ import java.util.Set;
 
 /** My Theme — wallpapers, themes, fonts. Original design; screenshots were idea only. */
 public class MainActivity extends Activity {
+    static final String VERSION = "1.3";
     SharedPreferences p;
     FrameLayout root;
     LinearLayout page;
@@ -841,7 +842,7 @@ public class MainActivity extends Activity {
         toggleRow(t, "⚡ Charging effect", "chargingFx", false);
         toggleRow(t, "🔄 Multiple wallpapers", "multiWp", false);
         menuRow(t, "🔄 Refresh Catalog (new wallpapers)", v -> { toast("Checking catalog…"); fetchCatalog(true); });
-        menuRow(t, "⬆ Check for Updates  •  v1.2", v -> checkUpdate(true));
+        menuRow(t, "⬆ Check for Updates  •  v" + VERSION, v -> checkUpdate(true));
         long cache = 0; File[] files = getCacheDir().listFiles();
         if (files != null) for (File f : files) cache += f.length();
         menuRow(t, "🧹 Clear Cache  •  " + (cache / 1024) + " KB", v -> {
@@ -852,7 +853,7 @@ public class MainActivity extends Activity {
         menuRow(t, "🔒 Privacy", v -> dialog("Privacy",
             "My Theme works on your phone. Liked wallpapers, downloads list and profile name stay on this device. Catalog and update checks use the internet only to fetch new wallpapers/themes/fonts and app updates."));
         menuRow(t, "ℹ️ About My Theme", v -> dialog("About My Theme",
-            "Version 1.2\nWallpapers, themes and fonts — mostly dark, easy on the eyes.\nNew items arrive through the online catalog, no app update needed."));
+            "Version " + VERSION + "\nWallpapers, themes and fonts — mostly dark, easy on the eyes.\nNew items arrive through the online catalog, no app update needed."));
     }
     @Override public void onBackPressed(){ if(inSub){ show(tab); } else if(!tab.equals("home")){ show("home"); } else super.onBackPressed(); }
     void dialog(String title, String msg) {
@@ -869,7 +870,7 @@ public class MainActivity extends Activity {
         Button bug = btn("🐞 Report a Bug", t.accent, t.accentText, 13);
         bug.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:whyitworks.science@gmail.com"));
-            i.putExtra(Intent.EXTRA_SUBJECT, "My Theme Bug Report v1.2");
+            i.putExtra(Intent.EXTRA_SUBJECT, "My Theme Bug Report v" + VERSION);
             i.putExtra(Intent.EXTRA_TEXT, "Problem:\nPhone model:\nAndroid version:\n");
             try { startActivity(i); } catch (Exception e) { toast("No email app found"); }
         });
@@ -935,11 +936,11 @@ public class MainActivity extends Activity {
         c.addView(photo);
         c.addView(tv("DESIGNED & DEVELOPED BY", 11, t.sub, true, Gravity.CENTER));
         c.addView(tv("Md. Mashrafe Fardoush", 19, t.text, true, Gravity.CENTER));
-        c.addView(tv("My Theme • Version 1.2 • Android\n© 2026", 12, t.sub, false, Gravity.CENTER));
+        c.addView(tv("My Theme • Version " + VERSION + " • Android\n© 2026", 12, t.sub, false, Gravity.CENTER));
         page.addView(c);
         page.addView(tv("More Apps", 16, t.text, true, Gravity.START));
         String[][] apps = {
-            {"1","My Strength Builder","You are stronger than the urge.","https://github.com/Mashrafe0274/my-strength-builder-updates/releases/latest","Open Now"},
+            {"1","My Strength Builder","You are stronger than the urge.","https://github.com/Mashrafe0274/my-strength-builder-updates/releases/latest/download/My-Strength-Builder.apk","Open Now"},
             {"2","My Step Counter","Walk daily, stay healthy.","https://github.com/Mashrafe0274/MyStepCounter/releases/latest/download/MyStepCounter.apk","Open Now"},
             {"3","My Expense","Track easily, spend wisely.","https://github.com/Mashrafe0274/MyExpense/releases/latest/download/MyExpense.apk","Open Now"},
             {"4","My Social Tracker","All your social followers in one place.","https://github.com/Mashrafe0274/MySocialTracker/releases/latest/download/MySocialTracker.apk","Open Now"},
@@ -948,13 +949,33 @@ public class MainActivity extends Activity {
             {"7","My Weather App","Weather, alerts and disasters.","https://github.com/Mashrafe0274/MyWeatherApp/releases/latest/download/MyWeatherApp.apk","Open Now"},
             {"8","My Calculator Pro","Fast, exact, professional.","https://github.com/Mashrafe0274/MyCalculatorPro/releases/latest/download/MyCalculatorPro.apk","Open Now"},
         };
-        for (String[] a : apps) {
+        int[] logos = {R.drawable.promo_strength_builder, R.drawable.promo_step_counter,
+            R.drawable.promo_expense, R.drawable.promo_social_tracker, R.drawable.promo_gaming_app,
+            R.drawable.promo_gk_master, R.drawable.promo_weather_app, R.drawable.promo_calculator_pro};
+        for (int i = 0; i < apps.length; i++) {
+            String[] a = apps[i];
             LinearLayout ac = card(t); LinearLayout r = row();
-            TextView badge = tv(a[0], 14, t.accentText, true, Gravity.CENTER);
-            badge.setBackground(grad(new int[]{mix(t.accent,Color.WHITE,.25f),t.accent},12,1,alpha(Color.WHITE,80)));
-            badge.setLayoutParams(new LinearLayout.LayoutParams(dp(34), dp(34)));
-            r.addView(badge);
-            LinearLayout mid = col(t.card); mid.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+            // Actual app logo, prominent; serial is only a small corner badge.
+            FrameLayout logoBox = new FrameLayout(this);
+            ImageView logo = new ImageView(this);
+            logo.setImageResource(logos[i]);
+            logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            logo.setContentDescription(a[1] + " logo");
+            roundClip(logo, 14); logo.setElevation(dp(3));
+            FrameLayout.LayoutParams logoLp = new FrameLayout.LayoutParams(dp(56), dp(56));
+            logoLp.gravity = Gravity.TOP | Gravity.START;
+            logoBox.addView(logo, logoLp);
+            TextView badge = tv(a[0], 10, t.accentText, true, Gravity.CENTER);
+            badge.setBackground(grad(new int[]{mix(t.accent,Color.WHITE,.25f),t.accent},10,1,alpha(Color.WHITE,80)));
+            badge.setPadding(0, 0, 0, 0); badge.setElevation(dp(5));
+            FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(dp(20), dp(20));
+            badgeLp.gravity = Gravity.BOTTOM | Gravity.END;
+            logoBox.addView(badge, badgeLp);
+            logoBox.setLayoutParams(new LinearLayout.LayoutParams(dp(62), dp(62)));
+            r.addView(logoBox);
+            LinearLayout mid = col(t.card);
+            LinearLayout.LayoutParams midLp = new LinearLayout.LayoutParams(0, -2, 1);
+            midLp.setMarginStart(dp(10)); mid.setLayoutParams(midLp);
             mid.addView(tv(a[1], 14, t.text, true, Gravity.START));
             mid.addView(tv(a[2], 11, t.sub, false, Gravity.START));
             r.addView(mid);
