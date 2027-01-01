@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.mashrafe.mytheme" android:versionCode="10" android:versionName="2.3">
+    package="com.mashrafe.mytheme" android:versionCode="11" android:versionName="2.4">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.SET_WALLPAPER"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
+    <queries>
+        <package android:name="com.google.android.apps.docs"/>
+        <provider android:authorities="com.google.android.apps.docs.storage"/>
+        <provider android:authorities="com.google.android.apps.docs.storage.legacy"/>
+    </queries>
     <application android:label="My Theme" android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round" android:theme="@style/AppTheme"
         android:allowBackup="false" android:enableOnBackInvokedCallback="true" android:supportsRtl="true" android:hardwareAccelerated="true">

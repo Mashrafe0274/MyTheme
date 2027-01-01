@@ -22,6 +22,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -51,7 +52,7 @@ import java.util.Set;
 
 /** My Theme — wallpapers, themes, fonts. Original design; screenshots were idea only. */
 public class MainActivity extends Activity {
-    static final String VERSION = "2.3";
+    static final String VERSION = "2.4";
     SharedPreferences p;
     FrameLayout root;
     LinearLayout page;
@@ -1477,6 +1478,16 @@ public class MainActivity extends Activity {
         }
         if (req == 78 && res == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
+            // Google Drive বেছে থাকলে Drive-এর folder-ই হতে হবে: picker-এ
+            // ভুল করে ফোনের folder বেছে ফেললে সেটা Drive বলে save হবে না।
+            String auth = uri.getAuthority();
+            boolean isDrive = "com.google.android.apps.docs.storage".equals(auth)
+                || "com.google.android.apps.docs.storage.legacy".equals(auth);
+            if ("Google Drive".equals(pendingBackupKind) && !isDrive) {
+                toast("⚠️ এটা Google Drive-এর folder না — সেখানে backup রাখা হয়নি");
+                chooseBackupFolder();
+                return;
+            }
             // One-time permission: persist read+write so auto backup
             // never asks again (until the user revokes it).
             try {
@@ -1488,8 +1499,8 @@ public class MainActivity extends Activity {
                 return;
             }
             p.edit().putString("backupFolder", uri.toString())
-                .putString("backupKind", uri.getAuthority() != null
-                    && uri.getAuthority().contains("google") ? "Google Drive" : pendingBackupKind)
+                .putString("backupKind", isDrive ? "Google Drive"
+                    : (pendingBackupKind.isEmpty() ? "File Manager" : pendingBackupKind))
                 .putString("backupLastError", "").apply();
             Backup.schedule(this);
             toast("✓ Backup folder set — এখনই প্রথম backup হচ্ছে…");
@@ -1499,9 +1510,10 @@ public class MainActivity extends Activity {
     String pendingBackupKind = "";
     boolean backupBusy = false;
 
-    /** Two folder options, both through the system folder picker
-     *  (SAF): File Manager = a folder on the phone, Google Drive =
-     *  pick Drive inside the same picker. Permission is asked once. */
+    /** Two folder options through the system folder picker (SAF),
+     *  each opening AT the place chosen: File Manager at the phone's
+     *  storage, Google Drive straight inside Drive (EXTRA_INITIAL_URI
+     *  pointing at Drive's own root). Permission is asked once. */
     void chooseBackupFolder() {
         Th t = th();
         LinearLayout box = col(Color.TRANSPARENT);
@@ -1514,19 +1526,73 @@ public class MainActivity extends Activity {
         Button gd = btn("☁️ Google Drive", t.card, t.text, 13);
         gd.setOnClickListener(v -> { if (holder[0] != null) holder[0].dismiss(); launchBackupPicker("Google Drive"); });
         box.addView(gd);
-        box.addView(tv("Google Drive বাছলে পরের screen-এ Drive থেকে folder বেছে দিন।",
+        box.addView(tv("Google Drive চাপলেই সরাসরি Drive খুলবে — সেখান থেকে folder বেছে দিন।",
             12, t.sub, false, Gravity.START));
         holder[0] = premiumDialog(t, "💾 Backup Folder", box, null, null, "Cancel", null);
     }
     void launchBackupPicker(String kind) {
         pendingBackupKind = kind;
+        if ("Google Drive".equals(kind)) {
+            // Resolve Drive's real root first (off the UI thread), so
+            // the picker opens inside Drive itself — never back at the
+            // phone's File Manager / last-used folder.
+            toast("☁️ Google Drive খোলা হচ্ছে…");
+            new Thread(() -> {
+                Uri initial = driveInitialUri();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (initial == null) {
+                        Th t = th();
+                        premiumDialog(t, "☁️ Google Drive পাওয়া যায়নি",
+                            tv("এই ফোনে Google Drive app চালু অবস্থায় পাওয়া যায়নি, তাই Drive-এর folder বাছা যাচ্ছে না।\n\nGoogle Drive app install করে নিজের account দিয়ে sign in করুন, তারপর আবার চেষ্টা করুন। অথবা File Manager-এ backup রাখুন।",
+                                14, t.text, false, Gravity.START),
+                            "📁 File Manager", () -> launchBackupPicker("File Manager"),
+                            "Cancel", null);
+                    } else startBackupPicker(initial);
+                });
+            }).start();
+            return;
+        }
+        startBackupPicker(DocumentsContract.buildDocumentUri(
+            "com.android.externalstorage.documents", "primary:Download"));
+    }
+    void startBackupPicker(Uri initial) {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
             | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
             | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        if (initial != null)
+            i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, initial);
         try { startActivityForResult(i, 78); }
         catch (Exception e) { toast("Folder picker খোলা যায়নি"); }
+    }
+    /** Drive's root document URI, or null when no Drive documents
+     *  provider exists on this phone. Asks the provider for its real
+     *  root document id (per-account), falling back to Drive's known
+     *  "root" document id. */
+    Uri driveInitialUri() {
+        String[] authorities = {
+            "com.google.android.apps.docs.storage",
+            "com.google.android.apps.docs.storage.legacy"};
+        for (String auth : authorities) {
+            try {
+                if (getPackageManager().resolveContentProvider(auth, 0) == null)
+                    continue;
+            } catch (Exception e) { continue; }
+            try (android.database.Cursor c = getContentResolver().query(
+                    DocumentsContract.buildRootsUri(auth),
+                    new String[]{DocumentsContract.Root.COLUMN_DOCUMENT_ID},
+                    null, null, null)) {
+                if (c != null && c.moveToFirst()) {
+                    String docId = c.getString(0);
+                    if (docId != null && !docId.isEmpty())
+                        return DocumentsContract.buildDocumentUri(auth, docId);
+                }
+            } catch (Exception ignored) {}
+            return DocumentsContract.buildDocumentUri(auth, "root");
+        }
+        return null;
     }
     /** Refresh = re-check folder/permission and back up right now. */
     void refreshBackup(boolean goToPage) {
