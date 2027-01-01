@@ -51,7 +51,7 @@ import java.util.Set;
 
 /** My Theme — wallpapers, themes, fonts. Original design; screenshots were idea only. */
 public class MainActivity extends Activity {
-    static final String VERSION = "2.2";
+    static final String VERSION = "2.3";
     SharedPreferences p;
     FrameLayout root;
     LinearLayout page;
@@ -313,7 +313,8 @@ public class MainActivity extends Activity {
         }
         p.edit().putBoolean("idsMigrated", true).apply();
     }
-    void armToggles() { Receivers.scheduleRotate(this, true); Receivers.scheduleUpdateCheck(this, true); }
+    void armToggles() { Receivers.scheduleRotate(this, true); Receivers.scheduleUpdateCheck(this, true);
+        Backup.schedule(this); Backup.catchUpIfMissed(this); }
     void showSplash() {
         Th t = th();
         LinearLayout l = col(t.bg); premiumBg(l,t); l.setGravity(Gravity.CENTER);
@@ -1424,6 +1425,7 @@ public class MainActivity extends Activity {
             r.addView(b);
         }
         page.addView(r);
+        menuRow(t, "💾 Backup" + backupRowSuffix(), v -> showBackup());
         menuRow(t, "⚙️ Settings", v -> showSettings());
         menuRow(t, "🌟 সব Feature", v -> showFeatures());
         menuRow(t, "👨‍💻 Developer Info", v -> showDeveloper());
@@ -1473,6 +1475,171 @@ public class MainActivity extends Activity {
             toast("✓ Profile photo saved");
             show("me");
         }
+        if (req == 78 && res == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            // One-time permission: persist read+write so auto backup
+            // never asks again (until the user revokes it).
+            try {
+                getContentResolver().takePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (Exception e) {
+                toast("⚠️ Folder permission পাওয়া যায়নি — আবার চেষ্টা করুন");
+                return;
+            }
+            p.edit().putString("backupFolder", uri.toString())
+                .putString("backupKind", uri.getAuthority() != null
+                    && uri.getAuthority().contains("google") ? "Google Drive" : pendingBackupKind)
+                .putString("backupLastError", "").apply();
+            Backup.schedule(this);
+            toast("✓ Backup folder set — এখনই প্রথম backup হচ্ছে…");
+            refreshBackup(true);
+        }
+    }
+    String pendingBackupKind = "";
+    boolean backupBusy = false;
+
+    /** Two folder options, both through the system folder picker
+     *  (SAF): File Manager = a folder on the phone, Google Drive =
+     *  pick Drive inside the same picker. Permission is asked once. */
+    void chooseBackupFolder() {
+        Th t = th();
+        LinearLayout box = col(Color.TRANSPARENT);
+        box.addView(tv("কোথায় backup রাখবেন? একবার folder বেছে দিলেই হবে — প্রতিদিন রাত ৯টায় (Dhaka) নিজে নিজে backup হবে, app বন্ধ থাকলেও। Permission বারবার চাইবে না।",
+            13, t.sub, false, Gravity.START));
+        final AlertDialog[] holder = new AlertDialog[1];
+        Button fm = btn("📁 File Manager (ফোনের folder)", t.accent, t.accentText, 13);
+        fm.setOnClickListener(v -> { if (holder[0] != null) holder[0].dismiss(); launchBackupPicker("File Manager"); });
+        box.addView(fm);
+        Button gd = btn("☁️ Google Drive", t.card, t.text, 13);
+        gd.setOnClickListener(v -> { if (holder[0] != null) holder[0].dismiss(); launchBackupPicker("Google Drive"); });
+        box.addView(gd);
+        box.addView(tv("Google Drive বাছলে পরের screen-এ Drive থেকে folder বেছে দিন।",
+            12, t.sub, false, Gravity.START));
+        holder[0] = premiumDialog(t, "💾 Backup Folder", box, null, null, "Cancel", null);
+    }
+    void launchBackupPicker(String kind) {
+        pendingBackupKind = kind;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+            | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        try { startActivityForResult(i, 78); }
+        catch (Exception e) { toast("Folder picker খোলা যায়নি"); }
+    }
+    /** Refresh = re-check folder/permission and back up right now. */
+    void refreshBackup(boolean goToPage) {
+        if (backupBusy) { toast("Backup চলছে…"); return; }
+        if (!Backup.hasFolder(this)) { chooseBackupFolder(); return; }
+        backupBusy = true;
+        new Thread(() -> {
+            String err = Backup.runBackup(this);
+            runOnUiThread(() -> {
+                backupBusy = false;
+                if (isFinishing() || isDestroyed()) return;
+                toast(err.isEmpty() ? "✓ Backup হয়েছে" : "⚠️ " + err);
+                if (goToPage) { restoring = true; try { showBackup(); } finally { restoring = false; } }
+            });
+        }).start();
+    }
+    void restoreBackup() {
+        if (backupBusy) { toast("Backup চলছে…"); return; }
+        if (!Backup.hasFolder(this)) { chooseBackupFolder(); return; }
+        backupBusy = true;
+        new Thread(() -> {
+            try {
+                String text = Backup.readBackupText(this);
+                org.json.JSONObject data = Backup.validate(text);
+                long at = new org.json.JSONObject(text).optLong("exportedAt", 0);
+                int favs = Backup.readSet(data, "favs").size();
+                int dls = Backup.readSet(data, "downloads").size();
+                runOnUiThread(() -> {
+                    backupBusy = false;
+                    if (isFinishing() || isDestroyed()) return;
+                    Th t = th();
+                    TextView body = tv("Backup-এর তারিখ: " + Backup.fmtTime(at)
+                        + "\nLiked: " + favs + "টি • Downloads: " + dls
+                        + "টি\nSettings ও profile-ও ফিরে আসবে।\n\nবর্তমান Liked, downloads list ও settings backup দিয়ে বদলে যাবে। Restore করবেন?",
+                        14, t.text, false, Gravity.START);
+                    premiumDialog(t, "↩️ Restore Backup?", body, "Yes, Restore", () -> {
+                        try {
+                            Backup.apply(this, data);
+                            updateRotateNext(); armToggles(); setToggleSideEffects();
+                            toast("✓ Restore হয়েছে");
+                            restoring = true; try { showBackup(); } finally { restoring = false; }
+                        } catch (Exception e) {
+                            toast("⚠️ Restore হয়নি: " + e.getMessage());
+                        }
+                    }, "No", null);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    backupBusy = false;
+                    if (!isFinishing() && !isDestroyed())
+                        toast("⚠️ " + (e.getMessage() == null ? "Restore হয়নি" : e.getMessage()));
+                });
+            }
+        }).start();
+    }
+    /** After a restore, make restored toggles take effect at once. */
+    void setToggleSideEffects() {
+        Receivers.scheduleRotate(this, true);
+        Receivers.scheduleUpdateCheck(this, true);
+        if (!p.getBoolean("chargingFx", false)) {
+            android.app.NotificationManager nm = (android.app.NotificationManager)
+                getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(7001);
+        }
+    }
+    void showBackup() { inSub=true;
+        enter("sub:backup", () -> showBackup());
+        Th t = th(); subShell(t, "💾 Backup");
+        LinearLayout c = card(t);
+        c.addView(tv("Auto Backup", 16, t.text, true, Gravity.START));
+        c.addView(tv("Liked, downloads list, settings ও profile — প্রতিদিন রাত ৯টায় (Asia/Dhaka) নিজে নিজে backup হবে, app বন্ধ থাকলেও। কোনো notification আসবে না।",
+            13, t.sub, false, Gravity.START));
+        if (!Backup.hasFolder(this)) {
+            c.addView(tv("⚠️ এখনো backup folder বেছে নেওয়া হয়নি।", 13, t.text, true, Gravity.START));
+            Button fm = btn("📁 File Manager থেকে folder বাছুন", t.accent, t.accentText, 13);
+            fm.setOnClickListener(v -> launchBackupPicker("File Manager"));
+            c.addView(fm);
+            Button gd = btn("☁️ Google Drive থেকে folder বাছুন", t.card, t.text, 13);
+            gd.setOnClickListener(v -> launchBackupPicker("Google Drive"));
+            c.addView(gd);
+        } else {
+            String kind = Backup.folderKind(this);
+            String name = Backup.folderName(this);
+            c.addView(tv("Folder: " + (kind.isEmpty() ? "" : kind + " • ")
+                + (name.isEmpty() ? "বেছে নেওয়া folder" : name), 13, t.text, true, Gravity.START));
+            if (!Backup.permissionOk(this))
+                c.addView(tv("⚠️ Folder permission হারিয়ে গেছে! Auto backup হচ্ছে না। নিচে Change Folder চেপে folder আবার বেছে দিন।",
+                    13, t.text, true, Gravity.START));
+            else
+                c.addView(tv("✓ Permission ঠিক আছে — বারবার চাইবে না।", 12, t.sub, false, Gravity.START));
+            c.addView(tv("শেষ backup: " + Backup.fmtTime(Backup.lastBackup(this)),
+                14, t.text, true, Gravity.START));
+            String err = Backup.lastError(this);
+            if (!err.isEmpty())
+                c.addView(tv("⚠️ শেষ চেষ্টায় সমস্যা: " + err, 12, t.text, true, Gravity.START));
+            c.addView(tv("পরের auto backup: আজ/কাল রাত ৯:০০টা (Dhaka)। ফোন বন্ধ থাকলে চালু হওয়ার পর নিজে ধরে নেবে।",
+                12, t.sub, false, Gravity.START));
+            Button refresh = btn("🔄 Refresh (এখনই backup)", t.accent, t.accentText, 13);
+            refresh.setOnClickListener(v -> refreshBackup(true));
+            c.addView(refresh);
+            Button restore = btn("↩️ Restore (backup ফিরিয়ে আনুন)", t.card, t.text, 13);
+            restore.setOnClickListener(v -> restoreBackup());
+            c.addView(restore);
+            Button change = btn("📁 Change Folder", t.card, t.text, 13);
+            change.setOnClickListener(v -> chooseBackupFolder());
+            c.addView(change);
+        }
+        page.addView(c);
+        LinearLayout note = card(t);
+        note.addView(tv("কী কী backup হয়?", 14, t.text, true, Gravity.START));
+        note.addView(tv("❤️ Liked wallpapers, ⬇ downloads list, appearance/theme/font, সব toggle settings, profile নাম ও about। Download করা ছবি Gallery-তেই থাকে। Backup file নষ্ট হলে restore কিছুই বদলাবে না (checksum যাচাই হয়)।",
+            12, t.sub, false, Gravity.START));
+        page.addView(note);
     }
     void menuRow(Th t, String label, View.OnClickListener click) {
         LinearLayout c = card(t);
@@ -1595,6 +1762,12 @@ public class MainActivity extends Activity {
             }
         }
     }
+    String backupRowSuffix() {
+        if (!Backup.hasFolder(this)) return "  •  folder বাছুন";
+        if (!Backup.permissionOk(this)) return "  •  ⚠️ permission হারিয়েছে";
+        long at = Backup.lastBackup(this);
+        return at > 0 ? "  •  শেষ: " + Backup.fmtTime(at) : "  •  এখনো হয়নি";
+    }
     void showSettings() { inSub=true;
         enter("sub:settings", () -> showSettings());
         Th t = th(); subShell(t, "⚙️ Settings");
@@ -1632,6 +1805,7 @@ public class MainActivity extends Activity {
             if (liked == 0)
                 page.addView(tv("⚠️ No Liked wallpapers yet — rotation has nothing to show. Like some wallpapers first.", 12, t.text, true, Gravity.CENTER));
         }
+        menuRow(t, "💾 Backup" + backupRowSuffix(), v -> showBackup());
         menuRow(t, "🔄 Refresh Catalog (new wallpapers)", v -> { toast("Checking catalog…"); fetchCatalog(true); });
         menuRow(t, "⬆ Check for Updates  •  v" + VERSION, v -> checkUpdate(true));
         long cache = 0; File[] files = getCacheDir().listFiles();
@@ -1647,7 +1821,7 @@ public class MainActivity extends Activity {
             toast("Cache cleared (catalog will reload from internet)"); showSettings();
         });
         menuRow(t, "🔒 Privacy", v -> dialog("Privacy",
-            "My Theme works on your phone. Liked wallpapers, downloads list, profile name/photo and settings stay on this device.\n\nInternet is used only for: online catalog (new wallpapers/themes/fonts), app update check/download.\n\nShare sends the wallpaper image you choose. Bug report opens your email app — nothing is sent until you tap Send.\n\nCharging effect shows a notification; multiple wallpapers uses a 6-hour alarm (battery saver may delay it). No account, no tracking."));
+            "My Theme works on your phone. Liked wallpapers, downloads list, profile name/photo and settings stay on this device — unless you choose a backup folder, where your backup file is saved (File Manager or your Google Drive).\n\nInternet is used only for: online catalog (new wallpapers/themes/fonts), app update check/download.\n\nShare sends the wallpaper image you choose. Bug report opens your email app — nothing is sent until you tap Send.\n\nCharging effect shows a notification; multiple wallpapers uses a 6-hour alarm (battery saver may delay it). No account, no tracking."));
         menuRow(t, "ℹ️ About My Theme", v -> dialog("About My Theme",
             "Version " + VERSION + "\n" + allWps().size() + " wallpapers, " + allThemes().size()
             + " themes, " + allFonts().size() + " fonts — mostly dark, easy on the eyes.\nNew items arrive through the online catalog, no app update needed.\nDesigned & developed by Md. Mashrafe Fardoush."));
@@ -1684,6 +1858,8 @@ public class MainActivity extends Activity {
         c.addView(tv("Pictures/MyTheme in your Gallery. Font download saves a preview image, not a font file.", 13, t.sub, false, Gravity.START));
         c.addView(tv("Rotation / charging not working?", 15, t.text, true, Gravity.START));
         c.addView(tv("Rotation needs ❤️ Liked wallpapers and runs every 6 hours; battery saver may delay it. Charging notification needs notification permission.", 13, t.sub, false, Gravity.START));
+        c.addView(tv("Backup কীভাবে কাজ করে?", 15, t.text, true, Gravity.START));
+        c.addView(tv("Me → Backup থেকে File Manager বা Google Drive-এর folder একবার বেছে দিন। প্রতিদিন রাত ৯টায় (Dhaka) নিজে backup হবে, app বন্ধ থাকলেও। Refresh = এখনই backup, Restore = backup ফিরিয়ে আনা (Yes/No জিজ্ঞেস করবে), Change Folder = folder বদলানো।", 13, t.sub, false, Gravity.START));
         Button bug = btn("🐞 Report a Bug", t.accent, t.accentText, 13);
         bug.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:whyitworks.science@gmail.com"));
@@ -1719,6 +1895,7 @@ public class MainActivity extends Activity {
             "🗂️ My Resources — your liked + downloaded items",
             "⚙️ Settings: appearance, auto update, charging, rotation, catalog refresh, cache, privacy, about",
             "❓ Help & Feedback with bug report",
+            "💾 Auto backup প্রতিদিন রাত ৯টায় (File Manager / Google Drive), Refresh ও Restore",
             "⬅️ Back goes to previous page, only Home exits",
         };
         LinearLayout c = card(t);
@@ -1787,7 +1964,7 @@ public class MainActivity extends Activity {
             {"Library","❤️","Liked","6"},{"Library","⬇","Downloads","7"},
             {"Library","🗂️","My Resources","13"},
             {"Effects","⚡","Charging Effect","8"},{"Effects","🔄","Multiple Wallpapers","9"},
-            {"App","🌟","সব Feature","10"},{"App","⚙️","Settings","11"},
+            {"App","💾","Backup","15"},{"App","🌟","সব Feature","10"},{"App","⚙️","Settings","11"},
             {"App","👨‍💻","Developer Info","12"},{"App","❓","Help & Feedback","14"},
         };
         String lastSection = "";
@@ -1837,6 +2014,7 @@ public class MainActivity extends Activity {
                     case 10: showFeatures(); break;
                     case 11: showSettings(); break;
                     case 14: showHelp(); break;
+                    case 15: showBackup(); break;
                     default: showDeveloper();
                 }
             });
@@ -1876,10 +2054,12 @@ public class MainActivity extends Activity {
             {"6","My GK Master","Grow knowledge, be a Master.","https://github.com/Mashrafe0274/MyGKMaster/releases/latest/download/MyGKMaster.apk","Open Now"},
             {"7","My Weather App","Weather, alerts and disasters.","https://github.com/Mashrafe0274/MyWeatherApp/releases/latest/download/MyWeatherApp.apk","Open Now"},
             {"8","My Calculator Pro","Fast, exact, professional.","https://github.com/Mashrafe0274/MyCalculatorPro/releases/latest/download/MyCalculatorPro.apk","Open Now"},
+            {"10","My Ramadan","Ramadan, prayer & peace.","https://github.com/Mashrafe0274/MyRamadan/releases/latest/download/MyRamadan.apk","Open Now"},
         };
         int[] logos = {R.drawable.promo_strength_builder, R.drawable.promo_step_counter,
             R.drawable.promo_expense, R.drawable.promo_social_tracker, R.drawable.promo_gaming_app,
-            R.drawable.promo_gk_master, R.drawable.promo_weather_app, R.drawable.promo_calculator_pro};
+            R.drawable.promo_gk_master, R.drawable.promo_weather_app, R.drawable.promo_calculator_pro,
+            R.drawable.promo_ramadan};
         for (int i = 0; i < apps.length; i++) {
             String[] a = apps[i];
             LinearLayout ac = card(t); LinearLayout r = row();

@@ -100,9 +100,23 @@ public class Receivers {
 
     /** Boot AND app-update (MY_PACKAGE_REPLACED): alarms do not
      *  survive either, so re-arm both and check for an update now. */
+    /** Daily 9:00 pm (Asia/Dhaka) auto backup. Silent: no
+     *  notification, success/failure is shown inside the app. */
+    public static class BackupAlarm extends BroadcastReceiver {
+        @Override public void onReceive(Context ctx, Intent intent) {
+            Backup.schedule(ctx); // arm tomorrow first
+            final PendingResult pr = goAsync();
+            new Thread(() -> {
+                try { Backup.runBackup(ctx); }
+                finally { pr.finish(); }
+            }).start();
+        }
+    }
+
     public static class Boot extends BroadcastReceiver {
         @Override public void onReceive(Context ctx, Intent intent) {
             scheduleRotate(ctx, true); scheduleUpdateCheck(ctx, true);
+            Backup.schedule(ctx); Backup.catchUpIfMissed(ctx);
             if (!prefs(ctx).getBoolean("autoUpdate", true)) return;
             final PendingResult pr = goAsync();
             new Thread(() -> {
